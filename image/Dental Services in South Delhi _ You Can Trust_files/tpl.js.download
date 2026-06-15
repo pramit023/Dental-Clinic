@@ -1,0 +1,53 @@
+APP().define('DTPTemplateBuilder', (function() {
+    'use strict';
+
+    var TplObjectBuilder = APP().TplObjectBuilder;
+
+    function TemplateBuilder() {
+        var obBuilder = new TplObjectBuilder();
+
+        obBuilder.init.apply(obBuilder, Array.prototype.slice.call(arguments));
+        obBuilder.applyPattern();
+
+        obBuilder.create();
+
+        obBuilder.applyBuilders();
+
+        return obBuilder.build();
+    }
+
+    TemplateBuilder.assign({
+        simple: function (doc, withWrap, html) {
+            var args = Array.prototype.slice.call(arguments),
+                wrap;
+
+            html = args.pop();
+            withWrap = args.pop();
+            doc = args.pop() || global.document;
+
+            wrap = doc.createElement('div');
+            wrap.innerHTML = html;
+
+            if (withWrap) {
+                return wrap;
+            }
+
+            if (wrap.children && wrap.children.length > 0) {
+                return wrap.children[0];
+            }
+
+            return document.createTextNode(wrap.textContent || wrap.innerText);
+        },
+        HTML: function () {
+            var obBuilder = new TplObjectBuilder();
+
+            obBuilder.init.apply(obBuilder, Array.prototype.slice.call(arguments));
+            obBuilder.applyPattern();
+
+            return obBuilder.html;
+        }
+    });
+
+    return TemplateBuilder;
+
+}()));

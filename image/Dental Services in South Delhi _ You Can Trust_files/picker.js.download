@@ -1,0 +1,313 @@
+APP().define('DTPPicker', (function () {
+    'use strict';
+
+    var box = APP(),
+        Calendar = box.DTPCalendar,
+        TPL = box.DTPTemplateBuilder,
+        Clock = box.DTPClock,
+        $D = box.dom,
+        template =
+            '<div class="getresponse-datepicker" tabindex="-1">' +
+                '<header data-define="picker.header"></header>' +
+                '<section class="body" data-define="picker.body">' +
+                    '<div class="gr-date-picker" data-define="datepicker">' +
+
+                    '</div>' +
+                    '<div data-define="timepicker"></div>' +
+                '</section>' +
+                '<footer data-define="picker.footer">' +
+                    '<button data-define="picker.buttonOK" data-size="1">' + box.pKey.getItem('MAINCalendarSubmitOk', 'OK') + '</button>' +
+                '</footer>' +
+            '</div>';
+
+    function Picker() {
+        throw new TypeError('Illegal constructor.');
+    }
+
+    Picker.assign({
+        create: function (def) {
+            var picker;
+
+            picker = Object.create(Picker.prototype, {
+                type: {
+                    value: null,
+                    writable: true
+                },
+                date: {
+                    value: null,
+                    writable: true
+                },
+                hidden: {
+                    get: function () {
+                        return this.tpl.wrapper.hidden;
+                    },
+                    set: function (value) {
+                        value = /true/i.test(value);
+
+                        if (!this.onblur) {
+                            this.onblur = this.blur.bind(this);
+                        }
+
+                        this.tpl.wrapper[(!value ? 'add' : 'remove') + 'EventListener']('blur', this.onblur, false);
+
+                        this.tpl.wrapper.hidden = value;
+
+                        this.tpl.wrapper.tabIndex = !value ? 1 : -1;
+
+                        if (!value) {
+                            //this.tpl.wrapper.focus();
+                        }
+                    }
+                },
+                events: {
+                    set: function (data) {
+                        this.on(data);
+                    }
+                }
+            });
+
+            picker.settings = Object.assign({
+                type: 'datetime', // [datetime, date, time]
+                ownContainer: true,
+                hoursFormat: 12,
+                showTimenoon: true,
+                dateFormat: 'Y-m-d',
+                dateFormatSeparator: '-',
+                date: new Date(),
+                selected: null,
+                minDate : null,
+                stepHours : 1,
+                stepMinutes : 1,
+                attachElement: null
+            }, def);
+
+            picker.calendar = null;
+            picker.clock = null;
+            picker.curtain = null;
+
+            picker.target = null;
+
+            return picker;
+        },
+
+        initializeEventListeners : function () {
+            var type = this.settings.type,
+                dateFormat = this.settings.dateFormat,
+                picker = this;
+
+            this.tpl['picker.buttonOK'].addEventListener('click', function (e) {
+                var isTime = /time/i.test(type),
+                    isDate = /date/i.test(type),
+                    format = '';
+
+                e.preventDefault();
+                e.stopPropagation();
+
+                if (isDate) {
+                    format += dateFormat;
+                }
+
+                if (isTime) {
+                    format += ' ' + picker.clock.timeFormat;
+                }
+
+                 if (!picker.calendar.selected) {
+                     picker.calendar.selected = Calendar.resetTime(new Date(picker.calendar.today));
+                 }
+
+                 if (isTime) {
+                     picker.calendar.selected.setHours(picker.clock.hours);
+                     picker.calendar.selected.setMinutes(picker.clock.minutes);
+                 }
+
+                picker.target.value = picker.target.newValue = picker.calendar.selected.format(format.trim());
+
+                picker.hide();
+             });
+        },
+
+        initializeCalendar : function () {
+            var template = this.tpl.datepicker;
+
+            if (!/date/i.test(this.settings.type)) {
+                template.parentNode.removeChild(template);
+            }
+
+            var calendar = Calendar.create({
+                dateFormatSeparator: this.settings.dateFormatSeparator,
+                dateFormat: this.settings.dateFormat,
+                minDate : this.settings.minDate
+            });
+
+            template.parentNode.replaceChild(calendar.build(), template);
+
+            this.calendar = calendar;
+        },
+
+        initializeClock : function () {
+            var template = this.tpl.timepicker;
+
+            $D.addClass(this.tpl.wrapper, 'gr-cal-time');
+
+            var clock = Clock.create({
+                hoursFormat: this.settings.hoursFormat,
+                showTimenoon: this.settings.showTimenoon,
+                stepHours : this.settings.stepHours,
+                stepMinutes : this.settings.stepMinutes
+            });
+
+            this.clock = clock;
+
+            template.parentNode.replaceChild(clock.build(), template);
+        },
+
+        showCurtain : function() {
+            var curtain = document.createElement('div');
+                curtain.className = 'getresponse-datepicker-curtain';
+
+                curtain.addEventListener('click', this.hide.bind(this), false);
+
+            this.curtain = curtain;
+
+            document.body.appendChild(curtain);
+        },
+
+        hideCurtain : function() {
+            if (this.curtain) {
+                this.curtain.parentNode.removeChild(this.curtain);
+            }
+        }
+    }).inherits(APP.Observer).implement({
+        build: function () {
+            var tpl = TPL({
+                html: template
+            });
+
+            this.tpl = tpl.elements;
+            this.tpl.wrapper = tpl.wrappers[0];//@todo think how to solve it better
+
+            this.hidden = true;
+
+            Picker.initializeCalendar.call(this);
+
+            if (/time/i.test(this.settings.type)) {
+                Picker.initializeClock.call(this);
+            }
+
+            Picker.initializeEventListeners.call(this);
+        },
+        blur: function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            //this.hide();
+        },
+
+        _setListPosition : function() {
+            (function (wrapper, aprWrapper) {
+                var global = window;
+                var offset = 5;
+                var doc = wrapper.ownerDocument.documentElement,
+                    appearanceRect = aprWrapper.getBoundingClientRect(),
+                    wrapperRect = wrapper.getBoundingClientRect(),
+                    winSize = {
+                        x: global.self.innerWidth || doc.clientWidth,
+                        y: global.self.innerHeight || doc.clientHeight
+                    },
+                    scrollTop = global.pageYOffset || doc.scrollTop,
+                    top = appearanceRect.bottom + offset + scrollTop,
+                    left = appearanceRect.left;
+
+                //po co to ?
+                Object.assign(wrapper.style, {
+                    left: '-1000px'
+                });
+
+                if (appearanceRect.top + appearanceRect.height + offset + wrapperRect.height - scrollTop > winSize.y) {
+                    top = appearanceRect.top + scrollTop - offset - wrapperRect.height;
+                }
+
+                if (left + wrapperRect.width > winSize.x) {
+                    left = winSize.x - wrapperRect.width - offset;
+                }
+
+                if (left < 0) {
+                    left = 5;
+                }
+
+                if (top < 0) {
+                    top = 5;
+                }
+
+                Object.assign(wrapper.style, {
+                    top: top + 'px',
+                    left: left + 'px'
+                });
+            })(this.tpl.wrapper, this.target);
+        },
+
+        show: function (target) {
+            if (target === this.target) {
+                return;
+            }
+
+            this.notify('dp:show:before');
+
+            this.target = target;
+
+            if (target.value) {
+                if (this.calendar) {
+                    this.calendar.setDate(target.value);
+                }
+
+                if (this.clock) {
+                    this.clock.setTime(target.value);
+                }
+            }
+
+            document.body.insertAdjacentElement('beforeEnd', this.tpl.wrapper);
+
+            Picker.showCurtain.call(this);
+
+            this.hidden = false;
+
+            this._setListPosition();
+
+            this.notify('dp:show:after');
+        },
+        hide: function () {
+            this.notify('dp:hide:before');
+
+            this.hidden = true;
+            this.target = null;
+
+            Object.assign(this.tpl.wrapper.style, {
+                top: '',
+                left: ''
+            });
+
+            if (this.tpl.wrapper) {
+                if (this.tpl.wrapper.ownerElement) {
+                    this.tpl.wrapper.ownerElement.removeChild(this.tpl.wrapper);
+                }
+            }
+
+            Picker.hideCurtain.call(this);
+
+            this.notify('dp:hide:after');
+        },
+        toggle: function (target) {
+            if (target === this.target) {
+                return;
+            }
+
+            if (this.hidden) {
+                this.show(target);
+                return;
+            }
+
+            this.hide();
+        }
+    });
+
+    return Picker;
+}()));

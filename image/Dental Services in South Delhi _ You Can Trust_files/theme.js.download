@@ -1,0 +1,286 @@
+jQuery.event.special.touchstart = {
+    setup: function (_, ns, handle) {
+        if (ns.includes("noPreventDefault")) {
+            this.addEventListener("touchstart", handle, {
+                passive: false
+            });
+        } else {
+            this.addEventListener("touchstart", handle, {
+                passive: true
+            });
+        }
+    }
+};
+jQuery(function ($) {
+    /*screen width*/
+    var screenWidth = $(window).innerWidth();
+    $(document).ready(function () {
+        $('.hamburger-box').click(function () {
+            $(this).toggleClass('open');
+            $('#nav').toggleClass('open');
+        });
+        $('.main-nav li a').click(function () {
+            $('.hamburger-box').toggleClass('open');
+            $('#nav').toggleClass('open');
+        });
+        
+        if (screenWidth <= 1023) {
+            $('<i class="fa fa-plus"></i>').insertAfter(".main-nav .menu > li.menu-item-has-children > a");
+            $('.main-nav .menu > li.menu-item-has-children > .fa').click(function () {
+                $(this).toggleClass('fa-plus fa-minus'); /*$(this).next('.sub-menu').toggle(100);*/
+                $(this).parent('li').toggleClass('active');
+            });
+        } /*add or remove class on scroll*/
+        if (screenWidth >= 768) {
+            var header = $("#header");
+            $(window).scroll(function () {
+                var scroll = $(window).scrollTop();
+                if (scroll >= 300) {
+                    header.addClass("sticky");
+                } else {
+                    header.removeClass("sticky");
+                }
+            });
+        }
+        if (screenWidth >= 768) {}
+        if (screenWidth <= 767) {
+            $(window).scroll(function () {
+                if ($(this).scrollTop() > 400) {
+                    $('#mobile-footer').fadeIn();
+                } else {
+                    $('#mobile-footer').fadeOut();
+                }
+            });
+        }
+                
+    }); /*end document.ready()*/
+});
+jQuery(document).ready(function () {
+    
+    jQuery('#read-more-btn').click(function(){        
+        jQuery('#read-more-content').slideToggle(500);
+    });
+    
+    // Get the button and content elements
+/*    var readMoreBtn = document.getElementById('read-more-btn');
+    var readMoreContent = document.getElementById('read-more-content');
+
+    // Add click event listener to the button
+    readMoreBtn.addEventListener('click', function() {
+        // Toggle the 'visible' class to show or hide the content
+        if (readMoreContent.style.display === "none" || readMoreContent.style.display === "") {
+            readMoreContent.style.display = "block";
+            readMoreContent.style.maxHeight = readMoreContent.scrollHeight + "px";
+        } else {
+            readMoreContent.style.maxHeight = "0";
+            setTimeout(function() {
+                readMoreContent.style.display = "none";
+            }, 500); // Match the duration of the max-height transition
+        }
+    });*/
+    
+    jQuery('.home-slider').owlCarousel({
+        autoplay: true,
+        loop: true,
+        margin: 0,
+        nav: false,
+        dots: false,
+        dotsEach: false,
+        items: 1
+    });
+    
+    
+    
+    jQuery('.services-slider').owlCarousel({
+        autoplay: true,
+        loop: true,
+        margin: 0,
+        nav: false,
+        dots: false,
+        dotsEach: false,
+        items: 1,
+        autoHeight: false,
+        responsive: {
+            768: {
+                items: 2,
+                margin: 30
+            },
+            1024: {
+                items: 2,
+                margin: 50
+            }
+        }
+    });
+    jQuery("#gallery-1").addClass("owl-carousel");
+    jQuery('#gallery-1, .awards-carousel').owlCarousel({
+        autoplay: true,
+        loop: true,
+        margin: 0,
+        nav: true,
+        dots: false,
+        dotsEach: false,
+        items: 1,
+        autoHeight: false,
+        responsive: {
+            480: {
+                items: 2,
+                margin: 20
+            },
+            1024: {
+                items: 3,
+                margin: 30
+            }
+        }
+    }); /*smooth scroll to anchor on another page*/
+    jQuery(document).ready(function () {
+        var headerHeight = jQuery('#header').height() - 30;
+        var urlHash = window.location.href.split("#")[1];
+        if (urlHash && jQuery('#' + urlHash).length) jQuery('html,body').animate({
+            scrollTop: jQuery('#' + urlHash).offset().top - 220
+        }, 600);
+    });
+}); 
+jQuery(function ($) {
+    /*smooth scroll to anchor*/
+    var headerHeight = jQuery('#header').height() - 30;
+    //alert(headerHeight);
+    $('a[href*="#"]:not([href="#"])').click(function () {
+        var target = $(this.hash);
+        $('html,body').stop().animate({
+            scrollTop: target.offset().top - headerHeight
+        }, 1100);
+    });
+    if (location.hash) {
+        var id = $(location.hash);
+    }
+    $(window).load(function () {
+        if (location.hash) {
+            $('html,body').animate({
+                scrollTop: id.offset().top - headerHeight
+            }, 600)
+        };
+    });
+    $(document).ready(function () {
+        /*load more video testimonials*/
+        $(".main-content #loadMore").hide();
+        if ($("#video-testimonials .video-testi:hidden").length >= 7) {
+            $(".main-content #loadMore").show();
+        }
+        $(".main-content #loadMore").on('click', function (e) {
+            e.preventDefault();
+            $("#video-testimonials .video-testi:hidden").slice(0, 6).slideDown();
+            if ($("#video-testimonials .video-testi:hidden").length == 0) {
+                $(".main-content #loadMore").fadeOut('slow');
+                $('.main-content .loadmore-wrapper').text("No more testimonials to show.");
+            }
+        });
+    });
+}); /*custom tabs*/
+function openTab(evt, tabName) {
+    /*Declare all variables*/
+    var i, tabcontent, tablinks; /*Get all elements with class="tabcontent" and hide them*/
+    tabcontent = document.getElementsByClassName("tabcontent");
+    for (i = 0; i < tabcontent.length; i++) {
+        tabcontent[i].style.display = "none";
+    } /*Get all elements with class="tablinks" and remove the class "active"*/
+    tablinks = document.getElementsByClassName("tablink");
+    for (i = 0; i < tablinks.length; i++) {
+        tablinks[i].className = tablinks[i].className.replace(" active", "");
+    } /*Show the current tab, and add an "active" class to the button that opened the tab*/
+    document.getElementById(tabName).style.display = "block";
+    evt.currentTarget.className += " active";
+}
+
+jQuery(function ($) {
+    /*back to top*/
+    $(window).scroll(function () {
+        if ($(this).scrollTop() > 300) {
+            $('#scrollToTopButton').fadeIn();
+        } else {
+            $('#scrollToTopButton').fadeOut();
+        }
+    });
+    $('#scrollToTopButton').click(function () {
+        $('html, body').animate({
+            scrollTop: 0
+        }, 500);
+        return false;
+    });
+    /*screen width*/
+    var screenWidth = $(window).innerWidth();
+    $(document).ready(function () {
+        if (screenWidth <= 767) {
+            $('.mb-hide').remove();
+        }
+        if (screenWidth > 1024) {
+            $('.dt-hide').remove();
+        }
+
+    });
+
+    /*accordion toggle*/
+    $(document).ready(function () {
+
+
+    });
+
+});
+
+jQuery(function ($) {
+    $('.accordion-title').click(function (j) {
+
+        var dropDown = $(this).closest('.accordion-item').find('.accordion-content');
+        $(this).closest('.accordion-list').find('.accordion-content').not(dropDown).slideUp();
+
+        if ($(this).hasClass('active')) {
+            $(this).closest('.accordion-list').find('.accordion-title.inactive').removeClass('inactive');
+            $(this).removeClass('active').addClass('inactive');
+        } else {
+            $(this).closest('.accordion-list').find('.accordion-title.active').removeClass('active');
+            $(this).removeClass('inactive').addClass('active');
+            $(this).addClass('active');
+        }
+
+        /*if ($(this).hasClass('active')) {
+      $(this).removeClass('active');
+    } else {
+      $(this).closest('.accordion-list').find('.accordion-title.active').removeClass('active');
+      $(this).addClass('active');
+    }*/
+
+
+        dropDown.stop(false, true).slideToggle();
+        j.preventDefault();
+    });
+
+
+});
+
+/*Book an appointment popup*/
+// Get the modal
+var modal = document.getElementById("appointmentModal");
+
+// Get the button that opens the modal
+var btn = document.getElementById("appointmentBtn");
+
+// Get the <span> element that closes the modal
+var span = document.getElementsByClassName("close")[0];
+
+// When the user clicks the button, open the modal 
+btn.onclick = function () {
+    modal.style.display = "block";
+}
+
+// When the user clicks on <span> (x), close the modal
+span.onclick = function () {
+    modal.style.display = "none";
+}
+
+// When the user clicks anywhere outside of the modal, close it
+window.onclick = function (event) {
+    if (event.target == modal) {
+        modal.style.display = "none";
+    }
+}
+
+/*End of Book an appointment popup*/

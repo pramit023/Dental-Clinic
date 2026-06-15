@@ -1,0 +1,109 @@
+APP().define('datetimepicker', (function () {
+    'use strict';
+
+    var Picker = APP().DTPPicker;
+
+    function Pickers() {
+        throw new TypeError('Illegal constructor.');
+    }
+
+    Pickers.assign({
+        create: function () {
+            var pickers = Object.create(Pickers.prototype, {
+                elements: {
+                    value: {}
+                }
+            });
+
+            return pickers;
+        },
+        getType: function (el) {
+            var type = el.getAttribute('data-toolbox');
+
+            return type.split('|')[0].replace('picker', '');
+        },
+
+        getArguments: function (el) {
+            var type = el.getAttribute('data-toolbox');
+
+            return type.split('|')[1];
+        }
+    }).inherits({
+
+    }).implement({
+        create: function (def) {
+            var picker,
+                type = def.type;
+
+            if (this[type]) {
+                return this[type];
+            }
+
+            picker = Picker.create(def);
+
+            picker.build();
+
+            Array.prototype.push.call(this, picker);
+
+            this[type] = picker;
+
+            return picker;
+        },
+        register: function (target) {
+            var picker,
+                settings,
+                def,
+                el;
+
+            if (/^html(.*)element$/i.test(APP.typeOf(target))) {
+                el = target;
+                var minDate = el.getAttribute('data-mindate'),
+                    stepHours = parseInt(el.getAttribute('data-stephours'), 10) || null,
+                    stepMinutes = parseInt(el.getAttribute('data-stepminutes'), 10) || null;
+
+                settings = {
+                    attachElement: el,
+                    minDate : minDate,
+                    type : Pickers.getType(el)
+                };
+
+                if (stepHours) {
+                    settings.stepHours = stepHours;
+                }
+
+                if (stepMinutes) {
+                    settings.stepMinutes = stepMinutes;
+                }
+
+                def = Object.assign(settings, APP.splitToParse(Pickers.getArguments(el)));
+            } else {
+                el = target.target;
+                def = {
+                    type : Pickers.getType(el)
+                };
+            }
+
+            picker = this.create(def);
+
+            el.addEventListener('click', function () {
+                picker.toggle(el);
+            }, false);
+
+            Array.prototype.push.call(this.elements, def);
+        },
+
+        ready: function (context) {
+            var pickers = this;
+
+            context = context || document;
+
+            APP().domready(function () {
+                var toolboxDefinition = context.querySelectorAll('[data-toolbox*="datepicker"], [data-toolbox*="timepicker"]');
+
+                (Array.prototype.slice.call(toolboxDefinition) || []).forEach(pickers.register.bind(pickers));
+            });
+        }
+    });
+
+    return Pickers.create();
+}()));

@@ -1,0 +1,281 @@
+APP().define('TplObjectBuilder', (function() {
+    'use strict';
+
+    var pKey = APP().pKey;
+
+    function TplObjectBuilder() {
+
+    }
+
+    TplObjectBuilder.inherits(APP.Observer).implement({
+        tplVars: {
+            external: function (id) {
+                var el = document.getElementById(id),
+                    tmpID = id,
+                    html;
+
+                if (!el) {
+                    return '';
+                }
+
+                el.removeAttribute('id');
+                el.setAttribute('data-fromid', tmpID);
+                html = el.outerHTML;
+
+                el.setAttribute('id', tmpID);
+                el.removeAttribute('data-fromid');
+
+                return html;
+            },
+            pKey: function (key, defaultValue) {
+                return pKey.getItem(key, defaultValue);
+            }
+        },
+        init: function (context, builders, tplVars) {
+            var args = Array.prototype.slice.call(arguments),
+                def = args.pop();
+
+            if (APP.typeOf(def, 'object')) {
+                if (def.tplVars) {
+                    tplVars = def.tplVars;
+                    delete def.tplVars;
+                }
+                APP.extend(this, def);
+            } else {
+                this.html = def;
+                tplVars = args.pop();
+                this.builders = args.pop();
+            }
+
+            if (tplVars) {
+                Object.assign(this.tplVars, tplVars);
+            }
+
+            this.elements = {};
+            this.context = this.context || args.pop() || window.document;
+            this.fragment = this.context.createDocumentFragment();
+
+            return this;
+        },
+        create: function () {
+            var wrap = this.context.createElement('div'),
+                child,
+                el,
+                ln,
+                i;
+
+            wrap.insertAdjacentHTML('beforeEnd', this.html);
+
+            child = Array.prototype.slice.call(wrap.childNodes);
+
+            ln = child.length;
+
+            for (i = 0; i < ln; i += 1) {
+                el = wrap.removeChild(child[i]);
+
+                this.fragment.appendChild(el);
+            }
+
+            this.prepareElements();
+
+            return this;
+        },
+        prepareElements: function () {
+            var els = this.fragment.querySelectorAll('[data-define]'),
+                elements = this.elements,
+                data,
+                el,
+                ln,
+                i;
+
+            this.wrappers = Array.prototype.slice.call(this.fragment.childNodes);
+
+            for (i = 0, ln = els.length; i < ln; i += 1) {
+                el = els[i];
+                data = el.getAttribute('data-define', 2);
+
+                if (!data) {
+                    continue;
+                }
+
+                if (elements[data]) {
+                    if (!Array.isArray(elements[data])) {
+                        elements[data] = [elements[data]];
+                    }
+
+                    elements[data].push(el);
+                } else {
+                    elements[data] = el;
+                }
+
+                Array.prototype.push.call(this, el);
+
+                el.removeAttribute('data-define');
+            }
+
+            return this;
+        },
+        /**
+         * [applyBuilders description]
+         * @return {[type]} [description]
+         *
+         * @todo refactoring - wymaga przeniesienia funkcji do obslugi callbacka
+         */
+        applyBuilders: function () {
+            var keys,
+                build,
+                key,
+                ln,
+                i,
+                result = {},
+                oThis = this;
+
+            if (!this.builders || !this.elements) {
+                return this;
+            }
+
+            build = function (element, builder, wrapper) {
+                var ln,
+                    i,
+                    res = [];
+
+                if (!Array.isArray(element)) {
+                    element = [element];
+                }
+
+                for (i = 0, ln = element.length; i < ln; i += 1) {
+                    res.push(builder.call(element[i], wrapper, oThis));
+                }
+
+                return res;
+            };
+
+            keys = Object.keys(this.builders);
+
+            for (i = 0, ln = keys.length; i < ln; i += 1) {
+                key = keys[i];
+
+                if (this.elements[key]) {
+                    result[key] = build(this.elements[key], this.builders[key], this.wrappers[0]);
+                }
+            }
+
+            this.buldersResults = result;
+            return this;
+        },
+        applyPattern: function () {
+            var oThis = this,
+                args = Array.prototype.slice.call(arguments),
+                pattern = args.pop() || /\{\{([^:]+?)\}\}/g,
+                fn;
+
+            if (!this.tplVars) {
+                return this;
+            }
+
+            // @TODO - przeniesc z mozliwoscia definiowania wlasnych jako prototypow
+            fn = function ($0, $1) {
+                var data = ($1 && $1.split(/[(\:|\|),]/)) || [],
+                    v;
+
+                if (data.length) {
+                    v = oThis.tplVars[data[0]];
+
+                    if (undefined !== v) {
+                        if ('function' === typeof v) {
+                            return v.apply(oThis, Array.prototype.slice.call(data, 1));
+                        } else {
+                            return ('' + v).replace(pattern, fn);
+                        }
+                    }
+
+                    if (data[1]) {
+                        return data[1];
+                    }
+                }
+
+                return $0;
+            };
+
+            if (this.html) {
+                this.html = this.html.replace(pattern, fn);
+            }
+
+            return this;
+        },
+        /**
+         * Metoda do wstawiania templaty
+         * @param  {HTMLElelment}   target  - elelment docelowy
+         * @param  {String}         where   - pozycja wstawianego elementu
+         *                                  afterBegin:     Inserts the element as the first child of the current element
+         *                                  beforeBegin:    Inserts the element as the previous sibling of the current element
+         *                                  afterEnd:       Inserts the element as the next sibling of the current element
+         *                                  beforeEnd:      Inserts the element as the last child of the current element - default
+         * @return {Object}         [description]
+         */
+        insert: function (target, where) {
+            var element = this.fragment;
+
+            if (this.inserted) {
+                if (this.target === target) {
+                    return this;
+                }
+
+                this.remove();
+            }
+
+            where = where || 'beforeEnd';
+            target = target || this.target;
+
+            switch (where || 'beforeEnd') {
+                case 'afterBegin':
+                    target.insertBefore(element, target.firstChild);
+                    break;
+                case "beforeBegin":
+                    target.parentNode.insertBefore(element, target);
+                    break;
+                case "afterEnd":
+                    target.parentNode.insertBefore(element, target.nextSibling);
+                    break;
+                case 'beforeEnd':
+                    target.appendChild(element);
+                    break;
+            }
+
+            this.target = target;
+
+            this.inserted = true;
+
+            return this;
+        },
+        remove: function () {
+            var ln,
+                i;
+
+            if (!this.inserted) {
+                return this;
+            }
+
+            for (i = 0, ln = this.wrappers.length; i < ln; i += 1) {
+                this.fragment.appendChild(this.target.removeChild(this.wrappers[i]));
+            }
+
+            this.inserted = false;
+
+            return this;
+        },
+        build: function () {
+            var oThis = this;
+            return {
+                builderResults: oThis.buldersResults,
+                fragment: oThis.fragment,
+                wrappers: Array.prototype.slice.call(oThis.wrappers),
+                elements: oThis.elements,
+                insert: oThis.insert,
+                remove: oThis.remove
+            };
+        }
+    });
+
+    return TplObjectBuilder;
+}()));

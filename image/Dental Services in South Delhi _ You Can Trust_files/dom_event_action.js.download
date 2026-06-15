@@ -1,0 +1,66 @@
+APP().define('DOMEventAction', (function() {
+    'use strict';
+
+    function DOMEventAction(procedures, dataname, context) {
+        var actions = procedures;
+
+        return function (e) {
+            var oThis = this,
+                el = e.target,
+                action = 'def',
+                data = el.getAttribute && el.getAttribute('data-params', 2),
+                isEventStop,
+                condition = (1 === el.nodeType && (!/^a$/i.test(el.nodeName) && !data)) && el !== oThis;
+
+            while (condition) {
+                el = el.parentNode;
+                data = el.getAttribute && el.getAttribute('data-params', 2);
+                condition = (1 === el.nodeType && (!/^a$/i.test(el.nodeName) && !data)) && el !== oThis;
+            }
+
+            if (el.hash) {
+                action = el.hash.replace('#', '');
+            }
+
+            data = APP.splitToParse(data) || {};
+
+            if (data && data.action) {
+                action = data.action;
+            }
+
+            if (!actions[action]) {
+                return;
+            }
+
+            Object.assign(data, DOMEventAction.getDataParams(e.target, oThis, dataname), {
+                target: el,
+                element: oThis,
+                action: action,
+                e: e.originalEvent || e
+            });
+
+            isEventStop = actions[action].call(context || this, data);
+
+            if (!isEventStop) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+        };
+    }
+
+    DOMEventAction.getDataParams = function (target, el) {
+        var data = [];
+
+        while (target !== el) {
+            target = target.parentNode;
+
+            if (target.getAttribute && target.getAttribute('data-params', 2)) {
+                data.push(target.getAttribute('data-params', 2));
+            }
+        }
+
+        return APP.splitToParse(data.join(','));
+    };
+
+    return DOMEventAction;
+}()));

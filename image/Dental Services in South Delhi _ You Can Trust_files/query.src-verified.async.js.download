@@ -1,0 +1,1558 @@
+/*global global, APP, Element, HTMLElement, self, window, document*/
+(function () {
+    'use strict';
+    function polyfiller(Constructor, options) {
+        var proto = Constructor.prototype,
+            methods = options.methods,
+            descriptors = Object.assign({}, options.descriptors);
+
+        Function.prototype.implement.call(Constructor, methods);
+
+        (Object.keys(descriptors) || []).forEach(function (name) {
+            if (Object.hasOwnProperty.call(proto, name)) {
+                delete descriptors[name];
+            }
+        });
+
+        Object.defineProperties(proto, descriptors);
+    }
+
+    polyfiller(Element, {
+        methods: {
+            insertAdjacentElement: function insertAdjacentElement(where, content) {
+                switch (where) {
+                case 'afterBegin':
+                    this.insertBefore(content, this.firstChild);
+                    break;
+                case 'beforeBegin':
+                    this.parentNode.insertBefore(content, this);
+                    break;
+                case 'afterEnd':
+                    this.parentNode.insertBefore(content, this.nextSibling);
+                    break;
+                default:
+                    this.appendChild(content);
+                    break;
+                }
+            },
+            insertAdjacentText: function insertAdjacentText(where, text) {
+                var textNodeToInsert = document.createTextNode(text);
+
+                this.insertAdjacentElement(where, textNodeToInsert);
+            },
+            remove: function remove() {
+                if (this && this.parentNode) {
+                    this.parentNode.removeChild(this);
+                }
+            },
+            closest: function closest(selector) {
+                var element = this,
+                    parent = element,
+                    matchesSelector = element.matches || element.msMatchesSelector || element.webkitMatchesSelector || element.mozMatchesSelector;
+
+                while (parent) {
+                    if (matchesSelector.call(parent, selector)) {
+                        break;
+                    }
+                    parent = parent.parentElement;
+                }
+
+                return parent;
+            }
+        }
+    });
+
+    polyfiller(HTMLElement, {
+        descriptors: {
+            hidden: {
+                set: function (value) {
+                    value = /true/i.test(value);
+
+                    if (value) {
+                        this.setAttribute('hidden', '');
+                    } else {
+                        this.removeAttribute('hidden');
+                    }
+                },
+                get: function () {
+                    return null !== this.getAttribute('hidden');
+                }
+            }
+        }
+    });
+}());
+
+APP().plugin('dom', function () {
+    'use strict';
+    var hasOwn = Object.prototype.hasOwnProperty,
+        slice = Array.prototype.slice,
+        win = window,
+        doc = document,
+        html = doc.documentElement,
+        //head = doc.head || doc.getElementsByTagName('head')[0],
+        body = doc.body,
+        //prefixedEvent,
+        defaultDisplay,
+        getVendorPrefix,
+        cssVendorPrefix,
+        jsVendorPrefix,
+        query,
+        regQuick = /^(?:(<[\w\W]+>)[^>]*|#([\w-]*))$/,
+        features = (function () {
+            var div = doc.createElement('div');
+            div.innerHTML = '<a href="#x">x</a><table style="float:left;"></table>';
+
+            return {
+                hrefExtended: div.children[0].getAttribute('href') !== '#x',
+                autoTbody: div.children[1].getElementsByTagName('tbody').length !== 0,
+                computedStyle: !!(doc.defaultView && doc.defaultView.getComputedStyle),
+                cssFloat: div.children[1].style.styleFloat ? 'styleFloat' : 'cssFloat',
+                transform: (function () {
+                    var i,
+                        props = ['transform', 'webkitTransform', 'MozTransform', 'OTransform', 'msTransform'];
+                    for (i = 0; i < props.length; i += 1) {
+                        if (hasOwn.call(div.style, props[i])) {
+                            return props[i];
+                        }
+                    }
+                }()),
+                classList: div.hasOwnProperty('classList'),
+                dataset: div.hasOwnProperty('dataset'),
+                opacity: (function () {
+                    return undefined !== div.children[0].style.opacity;
+                }())
+            };
+        }()),
+        rectProp = ['top', 'right', 'bottom', 'left', 'width', 'height'],
+        typeOf = APP.typeOf,
+        getWidthOrHeight;
+
+    //log(APP().domevents)
+
+    function regClass(cls) {
+        return new RegExp("(^|\\s+)" + cls + "(\\s+|$)");
+    }
+
+    function isNode(node) {
+        return node && node.nodeName && (1 === node.nodeType || 11 === node.nodeType);
+    }
+
+    function isElementInDocument(element) {
+        var parent = element.parentNode;
+        while (parent) {
+            if (element === document) {
+                return true;
+            }
+
+            parent = element.parentNode;
+        }
+
+        return false;
+    }
+
+    function closest(element, selector) {
+        var parent = element,
+            matchesSelector = element.matches || element.msMatchesSelector || element.webkitMatchesSelector || element.mozMatchesSelector;
+
+        while (parent) {
+            if (matchesSelector.call(parent, selector)) {
+                break;
+            }
+            parent = parent.parentElement;
+        }
+
+        return parent;
+    }
+
+    getWidthOrHeight = (function () {
+        function getter(element, name) {
+            var which = 'width' === name ? ['left', 'right']: ['top', 'bottom'],
+                value = 'width' === name ? element.offsetWidth : element.offsetHeight;
+
+            which.forEach(function (position) {
+                value -= Number.parseFloat(query.css(element, 'padding-' + position)) || 0;
+                value -= Number.parseFloat(query.css(element, 'border-' + position + '-width')) || 0;
+            });
+
+            return value;
+        }
+
+        return function (element, name) {
+            var ret = {},
+                oW = element.offsetWidth,
+                oH = element.offsetHeight;
+
+            name = name || 'width';
+
+            if (oW !== 0) {
+                ret.width = getter(element, 'width') || oW;
+                ret.height = getter(element, 'height') || oH;
+                return true === name ? ret : ret[name];
+            }
+
+            (function (options) {
+                var old = {},
+                    k;
+
+                for (k in options) {
+                    old[k] = element.style[k];
+                    element.style[k] = options[k];
+                }
+
+                ret.width = getter(element, 'width') || element.offsetWidth;
+                ret.height = getter(element, 'height') || element.offsetHeight;
+
+                Object.assign(element.style, old);
+            })({
+                position: 'absolute',
+                visibility: 'hidden',
+                display: 'block'
+            });
+
+            return true === name ? ret : ret[name];
+        };
+    })();
+
+    defaultDisplay = (function () {
+        var get = function (name) {
+            var node = doc.createElement(name),
+                ret;
+
+            body.appendChild(node);
+
+            ret = query.css(node, 'display');
+
+            body.removeChild(node);
+
+            return ret;
+        }.memoize();
+
+        return function (element) {
+            var name = ('string' === element ? element : (element.nodeName || element.tagName));
+
+            return get(name);
+        };
+    }());
+
+    getVendorPrefix = function (js) {
+        var styles,
+            pre;
+
+        try {
+            styles = global.top.getComputedStyle(document.documentElement, '');
+        } catch(ex){
+            styles = window.getComputedStyle(document.documentElement, '');
+        }
+
+        if (!styles) {
+            return '';
+        }
+        
+        pre = (slice.call(styles).join('').match(/-(moz|webkit|ms)-/) || ('' === styles.OLink && ['', 'o']))[1];
+
+        return !js ? '-' + pre + '-' : pre[0].toUpperCase() + pre.substr(1);
+    }.memoize();
+
+    query = {
+        hZI: (function () {
+            function deepCss(who, css) {
+                var sty, val, dv = document.defaultView || window;
+                if (who.nodeType === 1) {
+                    sty = css.replace(/\-([a-z])/g, function (a, b) {
+                        return b.toUpperCase();
+                    });
+                    val = who.style[sty];
+                    if (!val) {
+                        if (who.currentStyle) {
+                            val = who.currentStyle[sty];
+                        } else if (dv.getComputedStyle) {
+                            val = dv.getComputedStyle(who, "").getPropertyValue(css);
+                        }
+                    }
+                }
+                return val || "";
+            }
+            function highZ(pa, limit) {
+                limit = limit || Infinity;
+                pa = pa || document.body;
+
+                var who, tem, mx = 1, i = 0, L;
+                pa = pa.childNodes;
+                L = pa.length;
+                while (i < L) {
+                    who = pa[i++];
+                    if (who.nodeType === 1) {
+                        tem = parseInt(deepCss(who, "z-index"), 10) || 0;
+                        if (tem > mx && tem <= limit) {
+                            mx = tem;
+                        }
+                    }
+                }
+                return mx;
+            }
+
+            return highZ;
+        }()),
+        isNode: isNode,
+        createElementFilter: function (pattern) {
+            var regexp;
+
+            if (APP.typeOf(pattern, 'regexp')) {
+                regexp = pattern;
+            } else {
+                regexp = new RegExp('^(' + pattern + ')$', 'i');
+            }
+            return function (element) {
+                return regexp.test(element.nodeName);
+            };
+        },
+        getScrollTop: function () {
+            return win.pageYOffset || html.scrollTop || 0;
+        },
+        getScrollLeft: function () {
+            return win.pageXOffset || html.scrollLeft || 0;
+        },
+        getScrollPosition: function () {
+            var oThis = this;
+            return {
+                x: oThis.getScrollLeft(),
+                y: oThis.getScrollTop()
+            };
+        },
+        getElementPosition: function (element) {
+            var top = 0,
+                left = 0;
+
+            while (element.tagName !== "HTML") {
+                top += element.offsetTop || 0;
+                left += element.offsetLeft || 0;
+                if (element.offsetParent) {
+                    element = element.offsetParent;
+                } else {
+                    break;
+                }
+            }
+
+            top += element.offsetTop || 0;
+            left += element.offsetLeft || 0;
+
+            return {
+                left: left,
+                top: top
+            };
+        },
+        getSize: function (type) {
+            var o = {
+                    page: {
+                        x: Math.max(html.scrollWidth, html.offsetWidth, html.clientWidth),
+                        y: Math.max(html.scrollHeight, html.offsetHeight, html.clientHeight)
+                    },
+                    win: {
+                        x: self.innerWidth || html.clientWidth,
+                        y: self.innerHeight || html.clientHeight
+                    },
+                    'screen': {
+                        x: screen.width,
+                        y: screen.height,
+                        xx: screen.availWidth,
+                        yy: screen.availHeight
+                    }
+                };
+
+            return type ? o[type] : o;
+        },
+        setCss: function (el, css) {
+            if (!el) {
+                return;
+            }
+
+            css = css || '';
+            if (!css.trim()) {
+                if (el.removeAttribute) {
+                    el.removeAttribute('style');
+                }
+                return;
+            }
+
+            try {
+                el.style.cssText = css;
+            } catch (ex) {
+                if (el.style.setAttribute) {
+                    el.style.setAttribute('cssText', css);
+                }
+            }
+        },
+        setCssWith: function (element, data, arr) {
+            var args = slice.call(arguments),
+                ret = [],
+                k;
+
+            arr = args.pop();
+            data = args.pop();
+            element = args.pop();
+
+            for (k in data) {
+                if (hasOwn.call(data, k)) {
+                    if (arr.contains(k)) {
+                        ret.push(k + ':' + data[k]);
+                    }
+                }
+            }
+
+            if (element) {
+                this.setCss(element, ret.join(';'));
+            }
+
+            return ret.join(';');
+        },
+        setCssWithout: function (element, data, arr) {
+            var args = slice.call(arguments),
+                ret = [],
+                k;
+
+            arr = args.pop();
+            data = args.pop();
+            element = args.pop();
+
+            for (k in data) {
+                if (hasOwn.call(data, k)) {
+                    if (!arr.contains(k)) {
+                        ret.push(k + ':' + data[k]);
+                    }
+                }
+            }
+
+            if (element) {
+                this.setCss(element, ret.join(';'));
+            }
+
+            return ret.join(';');
+        },
+        getCss: function (el, asObject) {
+            var value;
+
+            if (!el) {
+                return '';
+            }
+
+            value = el.style.cssText || (el.style.getAttribute && el.style.getAttribute('cssText', 2)) || '';
+
+            if (asObject) {
+                return APP.splitToParse(value, ';');
+            }
+
+            return value;
+        },
+        loadcss: function (src, toRemove, cx) {
+            var s,
+                h;
+            cx = cx || doc;
+
+            h = (cx.head || cx.getElementsByTagName('head')[0]);
+
+            s = cx.createElement("link");
+
+            s.setAttribute("type", "text/css");
+            s.setAttribute("rel", "stylesheet");
+            if (toRemove) {
+                s.setAttribute("data-remove", "true");
+            }
+            s.setAttribute("href", src);
+
+            if (h) {
+                h.appendChild(s);
+            }
+        },
+        loadjs: function (src, toRemove, cx) {
+            var s,
+                h;
+            cx = cx || doc;
+
+            h = (cx.head || cx.getElementsByTagName('head')[0]);
+            s = cx.createElement("script");
+
+            s.setAttribute("type", "text/javascript");
+            s.setAttribute("src", src);
+
+            if (h) {
+                h.appendChild(s);
+            }
+        },
+        css: function (el, cssText) {
+            var doc,
+                cx,
+                ret;
+
+            if (!el) {
+                return;
+            }
+
+            doc = el.ownerDocument;
+            cx = doc.defaultView || doc.parentWindow || this;
+
+            if (cx.getComputedStyle) {
+                ret = cx.getComputedStyle(el, '');
+            } else {
+                ret = el.currentStyle;
+            }
+
+            try {
+                return !cssText ? ret : ret[cssText.toCamelCase()];
+            } catch (ex) {
+                //console.log('>'.repeat(30));
+
+                //console.error('[css] ', el);
+
+                //console.log('<'.repeat(30));
+            }
+
+            return (cssText ? '' : {});
+        },
+        dataset: function (el, name, value) {
+            var isSupported;
+
+            if (!isNode(el)) {
+                return;
+            }
+
+            isSupported = !!el.dataset;
+
+            name = name.replace('data-', '');
+
+            if (!value) {
+                return isSupported ? el.dataset[name.toCamelCase()] : el.getAttribute('data-' + name.toDash(), 2) || undefined;
+            }
+
+            if (isSupported) {
+                el.dataset[name] = value;
+            } else {
+                el.setAttribute('data-' + name, value);
+            }
+
+            return el;
+        },
+        getAllDataAttr: (features.dataset ? function (el) {
+            if (!isNode(el)) {
+                return;
+            }
+
+            return el.dataset;
+        } : function (el) {
+            var ret = {};
+
+            if (!isNode(el)) {
+                return;
+            }
+
+            (function (attr) {
+                var ln = attr.length,
+                    i;
+
+                for (i = 0; i < ln; i += 1) {
+                    if (-1 < attr[i].name.indexOf('data-')) {
+                        ret[attr[i].name.replace('data-', '')] = attr[i].value;
+                    }
+                }
+            }(el.attributes));
+
+            return ret;
+        }),
+        addClass: (features.classList ? function (el, name) {
+            el.classList.add(name);
+        } : function (el, name) {
+            var has = regClass(name).test(el.className);
+            if (!has) {
+                el.className = ([el.className, name].join(' ')).trim();
+            }
+        }),
+        removeClass: (features.classList ? function (el, name) {
+            el.classList.remove(name);
+            if ('' === el.className.trim()) {
+                el.removeAttribute('class');
+            }
+
+        } : function (el, name) {
+            var has;
+            if (!el || !el.nodeName) {
+                return;
+            }
+
+            has = regClass(name).test(el.className);
+            if (has) {
+                el.className = (el.className.replace(new RegExp('(?:^|\\s+)' + name), '')).trim();
+            }
+            if ('' === (el.className || '').trim()) {
+                el.removeAttribute('class');
+            }
+        }),
+        hasClass: (features.classList ? function (el, name) {
+            return el.classList.contains(name);
+        } : function (el, name) {
+            return regClass(name).test(el.className);
+        }),
+        isVisible: function (el) {
+            var css = query.css(el);
+
+            if (document === el) {
+                return true;
+            }
+
+            if (!el.parentNode) {
+                return false;
+            }
+
+            if (true === el.hidden || 'none' === css.display || 'hidden' === css.visibility || 0 === Number.parseFloat(css.opacity)) {
+                return false;
+            }
+
+            return query.isVisible(el.parentNode);
+        },
+        emptyElement: function (el) {
+            try {
+                while (el.firstChild) {
+                    el.removeChild(el.firstChild);
+                }
+            } catch (ex) {
+                el.innerHTML = '';
+            }
+
+            return el;
+        },
+        remove: function (el) {
+            if (!el) {
+                return;
+            }
+
+            el.parentNode.removeChild(el);
+        },
+        parent: function (element, selector) {
+            if (!isNode(element)) {
+                return;
+            }
+
+            if (!selector) {
+                return element.parentElement;
+            }
+
+            return closest(element, selector) || undefined;
+        },
+        getBGColor: function (el) {
+            var bgcolor = this.css(el, 'background-color'),
+                db,
+                p;
+            if (bgcolor) {
+                return bgcolor;
+            }
+            db = el.ownerDocument.body;
+            while (p !== db) {
+                p = el.parentNode;
+
+                bgcolor = this.css(p, 'background-color');
+
+                if (test.test(bgcolor)) {
+                    return bgcolor;
+                }
+            }
+
+            return 'transparent';
+        },
+        on: (APP().domevents && APP().domevents.on) || function (el, type, handle) {
+            var k;
+            if (type && 'object' === typeof type) {
+                for (k in type) {
+                    if (hasOwn.call(type, k)) {
+                        el.addEventListener(k, type[k], false);
+                    }
+                }
+                return;
+            }
+            el.addEventListener(type, handle, false);
+        },
+        off: (APP().domevents && APP().domevents.off) || function (el, type, handle) {
+            var k;
+            if (type && 'object' === typeof type) {
+                for (k in type) {
+                    if (hasOwn.call(type, k)) {
+                        el.removeEventListener(k, type[k], false);
+                    }
+                }
+                return;
+            }
+            el.removeEventListener(type, handle, false);
+        },
+
+        /**
+         * Currently works only with 'click' event
+         *
+         * Example:
+         *
+         * '<div data-params="action:schemecontrol" />
+         *
+         * wrapper.addEventListener('click', $D.eventDelegation({
+         *     schemecontrol: function() {
+         *         console.log("clicked");
+         *     }
+         * }));
+         */
+        eventDelegation: (function () {
+            function DOMEventAction(procedures, dataname, context) {
+                var actions = procedures;
+
+                return function (e) {
+                    var oThis = this,
+                        el = e.target,
+                        action = 'def',
+                        data = el.getAttribute && el.getAttribute('data-params', 2),
+                        isEventStop,
+                        condition = (1 === el.nodeType && (!/^a$/i.test(el.nodeName) && !data)) && el !== oThis;
+
+                    while (condition) {
+                        el = el.parentNode;
+                        data = el.getAttribute && el.getAttribute('data-params', 2);
+                        condition = (1 === el.nodeType && (!/^a$/i.test(el.nodeName) && !data)) && el !== oThis;
+                    }
+
+                    if (el.hash) {
+                        action = el.hash.replace('#', '');
+                    }
+
+                    data = APP.splitToParse(data) || {};
+
+                    if (data && data.action) {
+                        action = data.action;
+                    }
+
+                    if (!actions[action]) {
+                        return;
+                    }
+
+                    Object.assign(data, DOMEventAction.getDataParams(e.target, oThis, dataname), {
+                        target: el,
+                        element: oThis,
+                        action: action,
+                        e: e.originalEvent || e
+                    });
+
+                    isEventStop = actions[action].call(context || this, data);
+
+                    if (!isEventStop) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                    }
+                };
+            }
+
+            DOMEventAction.assign({
+                getDataParams: function (target, el) {
+                    var data = [];
+
+                    while (target !== el) {
+                        target = target.parentNode;
+
+                        if (target.getAttribute && target.getAttribute('data-params', 2)) {
+                            data.push(target.getAttribute('data-params', 2));
+                        }
+                    }
+
+                    return APP.splitToParse(data.join(','));
+                }
+            });
+
+            return DOMEventAction;
+        }()),
+        trigger: (APP().domevents && APP().domevents.fire) || function fireEvent(element, type) {
+            var evt = document.createEvent("HTMLEvents");
+            evt.initEvent(type, true, true);
+            element.dispatchEvent(evt);
+        },
+        attr: function (el, name, value) {
+            if (name && value) {
+                el.setAttribute(name, value);
+                return;
+            }
+            return el.getAttribute(name);
+        },
+        getRect: function (el, relative) {
+            var rect,
+                ret = Object.create(null),
+                n,
+                ln,
+                i;
+
+            if (!el) {
+                return;
+            }
+
+            rect = el.getBoundingClientRect();
+
+            for (i = 0, ln = rectProp.length; i < ln; i += 1) {
+                n = rectProp[i];
+                if ('undefined' === rect[n]) {
+                    switch (n) {
+                    case 'width':
+                        ret[n] = rect.right - rect.left;
+                        break;
+                    case 'height':
+                        ret[n] = rect.bottom - rect.top;
+                        break;
+                    }
+                } else {
+                    ret[n] = rect[n];
+                }
+            }
+
+            ret.relativeTop = rect.top + relative ? relative.top : 0;
+            ret.relativeLeft = rect.left + relative ? relative.left : 0;
+
+            return ret;
+        },
+        //zastapic 
+        stylesheet: (function () {
+            var sheet = {},
+                name = 'defStyleSheet',
+                insertRule,
+                MATCHWORDS = Object.create(null, {
+                    CSS_VENDOR_PREFIX: {
+                        get: function () {
+                            return query.cssVendorPrefix;
+                        }
+                    }
+                });
+
+            function build(id, cx) {
+                var style;
+
+                cx = cx || document;
+                id = id || name;
+
+                style = cx.getElementById(id);
+
+                if (!style) {
+                    style = cx.createElement('style');
+
+                    style.type = 'text/css';
+                    style.id = id;
+                    (cx.head || cx.getElementsByTagName('head')[0]).appendChild(style);
+                }
+
+                sheet[id] = style.sheet || style.styleSheet;
+            }
+
+            insertRule = function (name, value) {
+                if (!value) {
+                    console.log(name, ' --- ', value);
+                }
+                try {
+                    value = value.replace(/\{\{([^:]+?)\}\}/g, function ($0, $1) {
+                        return MATCHWORDS[$1] || $0;
+                    });
+                } catch (ex) {
+                    log(name, value);
+                }
+
+                try {
+                    if (this.insertRule) {
+                        this.insertRule(name + ' {' + value + '}', 0);
+                    } else if (this.addRule) {
+                        this.addRule(name, value, 0);
+                    }
+                } catch (ex) {
+                    console.error('[insertRule] ', name, value, ex);
+                }
+            }.setter();
+
+            return function (rules, id, cx) {
+                var insert;
+                id = id || name;
+
+                if (!sheet[id]) {
+                    build(id, cx);
+                }
+
+                insert = insertRule.bind(sheet[id]);
+
+                if (rules) {
+                    insert(rules);
+                }
+
+                return insert;
+            };
+        }()),
+        cssrule: (function () {
+            var privatevar = new WeakMap(),
+                opt = {
+                    id: 'def-mark',
+                    disabled: false,
+                    context: document
+                };
+
+            function cssstyle(doc, id, disabled) {
+                var rules = [],
+                    style,
+                    proto;
+
+                if (9 !== doc.nodeType) {
+                    throw new TypeError('Is not type #document');
+                }
+
+                id = id || 'def-mark';
+
+                style = id ? doc.getElementById(id) : doc.getElementsByTagName('style')[0];
+
+                if (!style) {
+                    style = doc.createElement('style');
+
+                    style.id = id;
+
+                    style.type = 'text/css';
+
+                    (doc.head || doc.getElementsByTagName('head')[0]).appendChild(style);
+                }
+
+
+                proto = {
+                    toString: function () {
+                        var pos = this.getSheet().cssRules,
+                            str = [],
+                            ln = pos.length,
+                            i;
+                        for (i = 0; i < ln; i += 1) {
+                            str.push(pos[i].cssText.trim());
+                        }
+
+                        return str.join('\n');
+                    },
+                    getSheet: function () {
+                        return style.sheet || style.styleSheet;
+                    },
+                    update: function () {
+                        style.innerHTML = this.toString();
+                    },
+                    insertMediaRule: function (query, selector, rule) {
+                        var media = this.getMedia(query),
+                            sheet = this.getSheet(),
+                            r;
+
+                        if (!media) {
+                            sheet.insertRule(query + ' { ' + selector + ' {' + rule + '} }', sheet.cssRules.length);
+                            return;
+                        }
+
+                        if (!selector) {
+                            return;
+                        }
+
+                        selector = selector.trimToSpace();
+
+                        r = this.getRule(selector, null, media.cssRules);
+
+                        try {
+                            if (r) {
+                                (function (css) {
+                                    var sp = APP.splitToParse(rule, ';'),
+                                        priority = null,
+                                        propertyValue,
+                                        k;
+
+                                    for (k in sp) {
+                                        if (sp.hasOwnProperty(k)) {
+                                            try {
+                                                propertyValue = sp[k];
+                                                priority = null;
+
+                                                if (css.style.setProperty) {
+                                                    if (/important/.test(sp[k])) {
+                                                        priority = 'important';
+                                                        propertyValue = sp[k].replace('!important', '').trim();
+                                                    }
+                                                    css.style.setProperty([k.toDash()], propertyValue, priority);
+                                                } else {
+                                                    if (css.style.setAttribute) {
+                                                        css.style.setAttribute([k.toDash()], propertyValue);
+                                                    } else {
+                                                        css.style[k.toDash()] = propertyValue;
+                                                    }
+                                                }
+                                            } catch (ex) {}
+                                        }
+                                    }
+                                }(r));
+                            } else {
+                                media.insertRule(selector + ' {' + rule + '}', media.cssRules.length);
+                            }
+                        } catch (ex) {}
+                        this.update();
+
+                        style.disabled = this.disabled;
+                        return this;
+                    },
+                    insertRule: function (selector, rule) {
+                        var r,
+                            sheet = this.getSheet();
+
+                        if (!selector) {
+                            return;
+                        }
+
+                        selector = selector.trimToSpace();
+
+                        r = this.getRule(selector, null);
+
+                        try {
+                            if (r) {
+                                (function (css) {
+                                    var sp = APP.splitToParse(rule, ';'),
+                                        priority = null,
+                                        propertyValue,
+                                        k;
+
+                                    for (k in sp) {
+                                        if (sp.hasOwnProperty(k)) {
+                                            try {
+                                                propertyValue = sp[k];
+                                                priority = null;
+
+                                                if (css.style.setProperty) {
+                                                    if (/important/.test(sp[k])) {
+                                                        priority = 'important';
+                                                        propertyValue = sp[k].replace('!important', '').trim();
+                                                    }
+                                                    css.style.setProperty([k.toDash()], propertyValue, priority);
+                                                } else {
+                                                    if (css.style.setAttribute) {
+                                                        css.style.setAttribute([k.toDash()], propertyValue);
+                                                    } else {
+                                                        css.style[k.toDash()] = propertyValue;
+                                                    }
+                                                }
+                                            } catch (ex) {}
+                                        }
+                                    }
+                                }(r));
+                            } else {
+                                sheet.insertRule(selector + ' {' + rule + '}', sheet.cssRules.length);
+                            }
+                        } catch (ex) {}
+
+                        this.update();
+
+                        style.disabled = this.disabled;
+                        return this;
+                    }.setter(),
+                    deleteRule: function (mix) {
+                        var ix = Number.parseInt(mix, 10),
+                            sheet = this.getSheet(),
+                            rules = sheet.cssRules || sheet.rules;
+
+                        if (Number.isNaN(ix)) {
+                            ix = rules.indexOf(mix);
+                        }
+
+                        if (-1 === ix) {
+                            return;
+                        }
+
+                        this.getSheet().deleteRule(ix);
+
+                        this.update();
+
+                        return this;
+                    },
+                    deleteMediaRule: function (mix) {
+                        var ix = Number.parseInt(mix, 10),
+                            sheet = this.getSheet(),
+                            rules = sheet.cssRules || sheet.rules,
+                            rule;
+
+                        if (Number.isNaN(ix)) {
+                            switch (typeof mix) {
+                                case 'string':
+                                    rule = this.getMedia(mix);
+                                    if (rule) {
+                                        ix = Array.prototype.slice.call(rules).indexOf(rule);
+                                    } else {
+                                        return this;
+                                    }
+                                    break;
+                                case 'object':
+                                    ix = Array.prototype.slice.call(rules).indexOf(mix);
+                                    break;
+                            }
+                        }
+
+                        if (-1 === ix) {
+                            return this;
+                        }
+
+                        this.getSheet().deleteRule(ix);
+                        this.update();
+
+                        return this;
+                    },
+                    getRule: function (selector, property, rules) {
+                        var ln,// = rules.length,
+                            i,
+                            sheet = this.getSheet();
+
+                        rules = rules || (sheet.cssRules || sheet.rules);
+                        ln = rules.length;
+
+                        for (i = 0; i < ln; i += 1) {
+                            if (1 !== rules[i].type) {
+                                continue;
+                            }
+
+                            if (selector === rules[i].selectorText) {
+                                if (property) {
+                                    return rules[i].style[property];
+                                }
+                                return rules[i];
+                            }
+                        }
+                    },
+                    getMedia: function (query) {
+                        var sheet = this.getSheet(),
+                            rules = (sheet.cssRules || sheet.rules),
+                            ln = rules.length,
+                            i;
+
+                        query = query.replace('@media', '').trimToSpace();
+
+                        for (i = 0; i < ln; i += 1) {
+                            if (4 !== rules[i].type) {
+                                continue;
+                            }
+
+                            if (query === rules[i].media.mediaText) {
+                                return rules[i];
+                            }
+                        }
+
+                        return null;
+                    }
+                };
+
+                if (disabled) {
+                    style.disabled = true;
+                }
+                return proto;
+            }
+
+            return function (options) {
+                var priv,
+                    instance;
+
+                if (APP.typeOf(options, 'string')) {
+                    opt.id = options;
+                } else {
+                    Object.assign(opt, options || {});
+                }
+
+                if (!privatevar.has(opt.context)) {
+                    privatevar.set(opt.context, {});
+                }
+
+                priv = privatevar.get(opt.context);
+
+                if (!priv[opt.id]) {
+                    instance = cssstyle(opt.context, opt.id, opt.disabled);
+                    instance.disabled = opt.disabled;
+                    priv[opt.id] = instance;
+                }
+
+                return priv[opt.id];
+            };
+        }()),
+        bodyScroll: {
+            hide: function () {
+                doc.body.style.overflow = 'hidden';
+                doc.body.scroll = 'no';
+            },
+            show: function (fn) {
+                doc.body.style.overflow = '';
+                doc.body.removeAttribute('scroll');
+
+                if (fn) {
+                    fn.call(this);
+                }
+            }
+        },
+        width: function (element) {
+            return getWidthOrHeight(element, 'width');
+        },
+        height: function (element) {
+            return getWidthOrHeight(element, 'height');
+        }
+    };
+
+    Object.defineProperties(query, {
+        cssVendorPrefix: {
+            get: function () {
+                return getVendorPrefix();
+            }
+        },
+        jsVendorPrefix: {
+            get: function () {
+                return getVendorPrefix(true);
+            }
+        }
+    });
+
+    function DOMQuery(selector, context) {
+        var match,
+            els;
+
+        if (!(this instanceof DOMQuery)) {
+            return new DOMQuery(selector, context);
+        }
+
+        if (!selector) {
+            return;
+        }
+
+        if (selector instanceof DOMQuery) {
+            return selector;
+        }
+
+        if ('function' === typeof selector) {
+            APP.domready(selector);
+            return;
+        }
+
+        if ('string' === typeof selector) {
+            match = regQuick.exec(selector);
+
+            if (match && !match[1] && match[2]) {
+                this.context = (context && 2 === context.nodeType) ? context : document;
+                els = this.context.getElementById(match[2]);
+                this.push(els);
+            } else {
+                this.context = (context && context.nodeType) ? context : document;
+                els = this.context.querySelectorAll(selector);
+
+                this.push.apply(this, slice.call(els));
+            }
+        } else if (selector.nodeType) {
+            this.context = selector.ownerDocument;
+            this.push(selector);
+        }
+    }
+
+    function $(selector, context) {
+        return new DOMQuery(selector, context);
+    }
+
+    cssVendorPrefix = getVendorPrefix();
+    jsVendorPrefix = getVendorPrefix(true);
+
+    query.stylesheet({
+        '[hidden]': 'display: none !important;',
+        '.query-anim': cssVendorPrefix + 'transition-property: all;' +
+            'transition-property: all;' +
+            cssVendorPrefix + 'transition-duration: 0.2s;' +
+            'transition-duration: 0.2s;' +
+            cssVendorPrefix + 'transition-timing-function: ease;' +
+            'transition-timing-function: ease;'
+    }, 'app-query');
+
+    $.augment({
+        fn: DOMQuery.implement.bind(DOMQuery),
+        css: function (el, cssText) {
+            var doc,
+                cx,
+                ret;
+
+            if (!el) {
+                return;
+            }
+
+            doc = el.ownerDocument;
+            cx = doc.defaultView || doc.parentWindow || this;
+
+            if (cx.getComputedStyle) {
+                ret = cx.getComputedStyle(el, '');
+            } else {
+                ret = el.currentStyle;
+            }
+
+            return !cssText ? ret : ret[cssText.toCamelCase()];
+        },
+        getSize: query.getSize
+    });
+
+    DOMQuery.prototype = Object.create(Array.prototype);
+
+    DOMQuery.implement({
+        each: function (fn) {
+            var i;
+            for (i = 0; i < this.length; i += 1) {
+                fn.call(this[i], i, this[i]);
+            }
+
+            return this;
+        },
+        addClass: function (name) {
+            var i;
+            for (i = 0; i < this.length; i += 1) {
+                query.addClass(this[i], name);
+            }
+            return this;
+        },
+        removeClass: function (name) {
+            var i;
+            for (i = 0; i < this.length; i += 1) {
+                query.removeClass(this[i], name);
+            }
+            return this;
+        },
+        /*
+        Please don't remove - untested functionality
+
+        toggleClass: function( value, stateVal ) {
+            var type = typeof value;
+
+            if (typeof stateVal === "boolean" && type === "string") {
+                return stateVal ? this.addClass(value) : this.removeClass(value);
+            } else if (type === 'string' && typeof stateVal === 'undefined') {
+                return this.hasClass(value) ? this.removeClass(value) : this.addClass(value);
+            }
+        },*/
+        hasClass: function (name) {
+            return regClass(name).test(this[0].className);
+        },
+        html: function (arg) {
+            var isFn = 'function' === typeof arg,
+                i;
+
+            if (undefined === arg) {
+                return this[0].innerHTML;
+            }
+
+            for (i = 0; i < this.length; i += 1) {
+                if (!isFn) {
+                    this[i].innerHTML = arg;
+                } else {
+                    this[i].innerHTML = arg.call(this[i], i, this[i].innerHTML);
+                }
+            }
+
+            return this;
+        },
+        text: function (str) {
+            var i;
+
+            if (undefined === str) {
+                return this[0].innerText || this[0].textContent;
+            }
+
+            for (i = 0; i < this.length; i += 1) {
+                this.empty(this[i]).appendChild(doc.createTextNode(str));
+            }
+
+            return this;
+        },
+        parent: function (selector) {
+            return query.parent(this[0], selector);
+        },
+        empty: function () {
+            var i;
+
+            for (i = 0; i < this.length; i += 1) {
+                query.emptyElement(this[i]);
+            }
+
+            return this;
+        },
+        attr: function (name, value) {
+            var i;
+            if (value) {
+                return $.attr(this[0], name, value);
+            }
+
+            for (i = 0; i < this.length; i += 1) {
+                this.attr(this[i], name, value);
+            }
+
+            return this;
+        },
+        removeAttr: function (name) {
+            var i;
+
+            if (!name) {
+                return this;
+            }
+
+            for (i = 0; i < this.length; i += 1) {
+                this[i].removeAttribute(name);
+            }
+
+            return this;
+        },
+        css: (function (change, get) {
+            return function (arg, value) {
+                var property,
+                    i;
+
+                if (undefined === value  && 'object' !== typeof arg) {
+                    return get(this[0], arg);
+                }
+
+                if ('object' !== typeof arg) {
+                    property = arg;
+                    arg = {};
+                    arg[property] = value;
+                }
+
+                for (i = 0; i < this.length; i += 1) {
+                    if ('' === arg.display) {
+                        arg.display = defaultDisplay(this[0]);
+                    }
+                    change(this[i], arg);
+                }
+                return this;
+            };
+        }(!features.opacity ? (function () {
+            return function (node, properties) {
+                var alpha, opa;
+                if (properties.opacity) {
+                    opa = properties.opacity * 100;
+                    alpha = node.filters['DXImageTransform.Microsoft.alpha'] || node.filters.alpha;
+
+                    if (alpha) {
+                        alpha.opacity = opa;
+                    } else {
+                        node.style.filter += ' progid:DXImageTransform.Microsoft.Alpha(opacity=' + opa + ')';
+                    }
+                    delete properties.opacity;
+                }
+
+                if (properties.cssFloat) {
+                    properties.styleFloat = properties.cssFloat;
+                    delete properties.cssFloat;
+                }
+
+                APP.extend(node.style, properties);
+            };
+        }()) : function (node, properties) {
+            APP.extend(node.style, properties);
+        }, $.css)),
+        insertAdjacent: function (where, insert) {
+            var args = slice.call(arguments),
+                method = 'insertAdjacent',
+                type,
+                i;
+
+            insert = args.pop();
+            where = args.pop() || 'beforeEnd';
+            type = typeOf(insert);
+
+            if ('object' === type) {
+                insert = insert.insert || insert;
+                where = insert.where || where;
+            }
+
+            if (/html/i.test(type)) {
+                method += 'Element';
+            } else if (/text/i.test(type)) {
+                method += 'Text';
+            } else {
+                method += 'HTML';
+            }
+
+            for (i = 0; i < this.length; i += 1) {
+                this[i][method](where, insert);
+            }
+
+            return this;
+        },
+        append: function (content) {
+            var oThis = this,
+                type = typeOf(content);
+
+            if ('string' === type || /^(html).*(element)$/i.test(type)) {
+                this.insertAdjacent('beforeEnd', content);
+            } else if (content instanceof DOMQuery) {
+                content.each(function () {
+                    oThis.append(this);
+                });
+            }
+
+            return this;
+        },/*
+        appendTo: function () {
+            
+        },*/
+        show: function () {
+            var i;
+
+            for (i = 0; i < this.length; i += 1) {
+                if (!this[i].hidden) {
+                    continue;
+                }
+
+                this[i].hidden = false;
+            }
+
+            return this;//this.css('display', '');
+        },
+        hide: function () {
+            var i;
+
+            for (i = 0; i < this.length; i += 1) {
+                if (this[i].hidden) {
+                    continue;
+                }
+
+                this[i].hidden = false;
+            }
+
+            return this;//.css('display', 'none');
+        },/*
+        toggle: function () {
+
+        },
+        fadeIn: function () {
+
+        },
+        fadeOut: function () {
+
+        },
+        fadeToggle: function () {
+
+        },
+        slideUp: function () {
+
+        },
+        slideDown: function () {
+
+        },
+        slideToggle: function () {
+
+        },
+        animate: function () {
+
+        }*/
+        on: function (type, handle) {
+            var i;
+            for (i = 0; i < this.length; i += 1) {
+                query.on(this[i], type, handle);
+            }
+            return this;
+        }.setter(),
+        off: function (type, handle) {
+            var i;
+            for (i = 0; i < this.length; i += 1) {
+                this[i].removeEventListener(type, handle);
+            }
+            return this;
+        }
+    });
+
+    $.bind = $.on;
+    $.unbind = $.off;
+
+    if (!window.$) {
+        window.$ = $;
+    }
+    return query;
+}());

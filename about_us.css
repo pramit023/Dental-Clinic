@@ -1,0 +1,85 @@
+@import url("https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&family=Roboto+Slab:wght@100..900&family=Roboto:ital,wght@0,100..900;1,100..900&display=swap");
+
+body {
+  font-family: "Roboto", sans-serif !important;
+}
+
+a {
+  text-decoration: none !important;
+  color: inherit !important;
+}
+
+.top {
+  height: 50px;
+  width: 100vh;
+  background-color: #4e8be8;
+}
+.navigation {
+  gap: 50px;
+  margin-right: 20rem;
+}
+.ceo-msg {
+  text-decoration: underline;
+  text-decoration-color: blueviolet;
+  text-underline-offset: 6px;
+}
+.dental-section4 {
+  background-image: url("https://radiantdentalcare.in/wp-content/uploads/2024/07/dental-implants-all-on-four-single-tooth-full-mouth-2.jpg");
+  height: 200px;
+  background-repeat: no-repeat;
+  background-size: cover;
+  position: relative;
+}
+
+.section11 {
+  text-align: center;
+  margin-top: 70px;
+  background-color: rgb(216, 220, 250);
+  height: 100px;
+}
+.marilyn {
+  color: rgb(243, 97, 44);
+}
+.para {
+  font-style: italic;
+  font-size: 14px;
+}
+.dental-img {
+  box-shadow: 4px 4px 4px 0px;
+}
+.core {
+  text-decoration: underline;
+  text-decoration-color: orange;
+  text-underline-offset: 8px;
+  color: rgb(3, 20, 74);
+}
+.card1 {
+  background-color: #c5d3fc;
+  padding: 20px;
+  border-radius: 5px;
+  margin-top: 20px;
+  height: 100%;
+}
+.trust {
+  color: rgb(28, 2, 100);
+  text-decoration: underline;
+  text-underline-offset: 7px;
+  margin-bottom: 20px;
+}
+.teeth-icon {
+  color: rgba(15, 15, 36, 0.863);
+}
+.footer1 {
+  background-color: #040143;
+}
+.social-icon i {
+  color: white;
+  opacity: 0.5;
+}
+
+.social-icon i:hover {
+  opacity: 1;
+}
+.lists {
+  color: #dd950f;
+}

@@ -1,0 +1,479 @@
+@import url("https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&family=Roboto+Slab:wght@100..900&family=Roboto:ital,wght@0,100..900;1,100..900&display=swap");
+* {
+  margin: 0;
+  padding: 0;
+}
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f5f5f5;
+}
+
+.dental-section {
+  background-image: url("https://radiantdentalcare.in/wp-content/uploads/2024/07/dental-implants-all-on-four-single-tooth-full-mouth-2.jpg");
+  height: 200px;
+  background-repeat: no-repeat;
+  background-size: cover;
+  position: relative;
+}
+.dental-section::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(28, 34, 44, 0.5);
+}
+
+.treatment-section {
+  padding: 60px 20px;
+}
+
+.container2 {
+  max-width: 1200px;
+  margin: auto;
+  display: flex;
+  gap: 40px;
+  align-items: center;
+}
+
+/* Image */
+.image-box img {
+  width: 100%;
+  max-width: 500px;
+  border-radius: 12px;
+}
+
+/* Content */
+.content-box {
+  flex: 1;
+}
+
+.badge {
+  background: #0d6efd;
+  color: white;
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.content-box h1 {
+  font-size: 36px;
+  margin: 15px 0;
+  color: #222;
+}
+
+.content-box p {
+  color: #555;
+  line-height: 1.6;
+}
+
+/* Button */
+.book-btn {
+  margin-top: 20px;
+  padding: 12px 25px;
+  border: 1px solid #ccc;
+  background: white;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: 0.3s ease;
+}
+
+.book-btn:hover {
+  background: #0d6efd;
+  color: white;
+}
+
+/* Floating Icons */
+.floating-icons {
+  position: fixed;
+  right: 20px;
+  bottom: 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.floating-icons a {
+  text-decoration: none;
+  font-size: 20px;
+  padding: 12px;
+  border-radius: 50%;
+  color: white;
+  text-align: center;
+}
+
+.call {
+  background: #0d6efd;
+}
+
+.whatsapp {
+  background: #25d366;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f5f5f5;
+}
+
+.dental-section2 {
+  padding: 60px 20px;
+}
+
+.container3 {
+  max-width: 1200px;
+  margin: auto;
+  display: flex;
+  align-items: center;
+  gap: 40px;
+}
+
+/* Left Content */
+.service-left-content {
+  flex: 1;
+}
+
+.service-left-content h1 {
+  font-size: 40px;
+  margin-bottom: 20px;
+  color: #222;
+}
+
+/* List */
+.advance-points {
+  list-style: none;
+  padding: 0;
+}
+
+.advance-points li {
+  margin-bottom: 15px;
+  padding-left: 30px;
+  position: relative;
+  color: #555;
+  line-height: 1.6;
+}
+
+/* Arrow Icon */
+.advance-points li::before {
+  content: "➤";
+  position: absolute;
+  left: 0;
+  color: #0d6efd;
+  font-size: 18px;
+}
+
+/* Button */
+.book-btn2 {
+  margin-top: 20px;
+  padding: 12px 25px;
+  border: 1px solid #ccc;
+  background: white;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.book-btn2:hover {
+  background: #0d6efd;
+  color: white;
+}
+
+/* Right Image */
+.right-image img {
+  width: 100%;
+  max-width: 500px;
+  border-radius: 12px;
+}
+.call2 {
+  border: none;
+  border-radius: 40px;
+  background-color: rgb(225, 66, 66);
+  color: white;
+  padding: 12px 25px;
+}
+.call2:hover {
+  background-color: darkred;
+  color: white;
+}
+
+/* Section */
+.why-section {
+  padding: 60px 20px;
+  text-align: center;
+}
+
+.why-section h2 {
+  font-size: 36px;
+  margin-bottom: 10px;
+}
+
+.sub-text {
+  max-width: 700px;
+  margin: auto;
+  color: #555;
+  margin-bottom: 40px;
+}
+
+/* Cards Layout */
+.card-wrapper {
+  display: flex;
+  gap: 25px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+/* Card */
+.cardx {
+  width: 320px;
+  padding: 30px 20px;
+  border-radius: 12px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+  position: relative;
+  transition: 0.3s;
+}
+
+/* Card Colors */
+.blue {
+  background: #1f5fa8;
+  color: white;
+}
+
+.light {
+  background: #e9ecef;
+  color: #222;
+}
+
+/* Icon */
+.iconx {
+  position: absolute;
+  top: -20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: white;
+  color: #1f5fa8;
+  padding: 12px;
+  border-radius: 50%;
+  font-size: 20px;
+}
+
+/* Hover Effect */
+.cardx:hover {
+  transform: translateY(-10px);
+}
+
+/* Button */
+.book-btn3 {
+  margin-top: 40px;
+  padding: 12px 30px;
+  border: 1px solid #ccc;
+  background: white;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.book-btn3:hover {
+  background: #1f5fa8;
+  color: white;
+}
+.services-section {
+  padding: 60px 0;
+}
+
+/* Badge */
+.badge-custom {
+  background: #1f5fa8;
+  padding: 20px 40px;
+  border-radius: 8px;
+  font-size: 20px;
+}
+
+/* Title */
+.section-title {
+  font-size: 42px;
+  font-weight: 700;
+  color: #493a3a;
+}
+
+/* Subtitle */
+.sub-text {
+  max-width: 600px;
+  color: #666;
+}
+
+/* Card */
+.service-card {
+  border: 2px solid #062288;
+  border-radius: 15px;
+  padding: 30px 20px;
+  background: #fff;
+  transition: all 0.3s ease;
+  height: 100%;
+  background-color: #f5f7fd;
+}
+
+/* Hover */
+.service-card:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+  background-color: #d2e0ee;
+}
+
+/* Icon */
+.icon-box {
+  width: 60px;
+  height: 60px;
+  background: #e9ecef;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  margin-bottom: 15px;
+}
+
+/* Text */
+.service-card h5 {
+  margin-bottom: 10px;
+  font-weight: 600;
+}
+
+.service-card p {
+  color: #555;
+  line-height: 1.5;
+}
+/* Section */
+.extra-services {
+  background: #f5f5f5;
+}
+
+/* Box */
+.services-box {
+  background: #cfd8e6;
+  padding: 40px 20px;
+  border-radius: 20px;
+}
+
+/* Items */
+.service-item {
+  font-size: 18px;
+  font-weight: 500;
+  margin: 10px 0;
+}
+
+/* Check Icon */
+.check {
+  color: #1f5fa8;
+  margin-right: 8px;
+  font-weight: bold;
+}
+
+/* Button */
+.consult-btn {
+  background: #1f5fa8;
+  color: white;
+  padding: 14px 40px;
+  border: none;
+  border-radius: 30px;
+  font-size: 18px;
+  transition: 0.3s;
+}
+
+.consult-btn:hover {
+  background: #0b315c;
+}
+.faq-section {
+  padding: 60px 0;
+  color: white;
+  text-align: center;
+  background-color: #e9e9ff;
+}
+
+.faq-badge {
+  background: #fff;
+  color: #000;
+  padding: 8px 20px;
+  border-radius: 8px;
+  display: inline-block;
+  font-weight: 500;
+  margin-bottom: 20px;
+}
+
+.faq-title {
+  font-size: 3rem;
+  font-weight: 700;
+  margin-bottom: 15px;
+}
+
+.faq-subtitle {
+  font-size: 1.2rem;
+  max-width: 700px;
+  margin: 0 auto 40px;
+  line-height: 1.6;
+  opacity: 0.8;
+}
+
+.accordion-item {
+  margin-bottom: 15px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: none;
+}
+
+.accordion-button {
+  font-size: 1.1rem;
+  font-weight: 600;
+  padding: 20px;
+  background: #f2f2f2;
+  color: #000;
+  box-shadow: none;
+}
+
+.accordion-button:not(.collapsed) {
+  background: #e6e6e6;
+  color: #000;
+}
+
+.accordion-body {
+  text-align: left;
+  background: #fff;
+  color: #333;
+  padding: 20px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .section-title {
+    font-size: 28px;
+  }
+}
+/* Responsive */
+@media (max-width: 768px) {
+  .why-section h2 {
+    font-size: 28px;
+  }
+}
+
+/* Floating Icons */
+
+/* Responsive */
+@media (max-width: 768px) {
+  .left-content h1 {
+    font-size: 28px;
+  }
+
+  .points li {
+    text-align: left;
+  }
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .content-box h1 {
+    font-size: 28px;
+  }
+  .unwell {
+    top: 0% !important;
+  }
+}

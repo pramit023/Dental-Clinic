@@ -1,0 +1,46 @@
+@import url("https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&family=Roboto+Slab:wght@100..900&family=Roboto:ital,wght@0,100..900;1,100..900&display=swap");
+
+* {
+  margin: 0;
+  padding: 0;
+}
+body {
+  font-family: "Roboto", sans-serif !important;
+  overflow-x: hidden;
+}
+
+a {
+  text-decoration: none !important;
+  color: inherit !important;
+}
+
+.Top {
+  height: 50%px;
+  width: 100vh;
+  background-color: #4e8be8;
+}
+.section-a1 {
+  background-color: #022964;
+  color: white;
+  padding: 30px;
+}
+.section-b1 {
+  margin-bottom: 20px;
+}
+.gallery-img1 {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  cursor: pointer;
+  overflow: hidden;
+  padding-bottom: 45px;
+}
+.img-fluid1 {
+  height: 100% !important;
+  width: 100% !important ;
+  border-radius: 10px !important;
+  transition: transform 0.5s ease !important ;
+}
+.gallery-img1:hover img {
+  transform: scale(1.06);
+}

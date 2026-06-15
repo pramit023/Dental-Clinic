@@ -1,0 +1,210 @@
+APP().define('DTPClock', (function() {
+    'use strict';
+
+    var box = APP(),
+        DOMEventAction = box.DOMEventAction,
+        TPL = box.DTPTemplateBuilder,
+        template =
+            '<div class="gr-time-picker">' +
+                '<div class="gr-time-header" data-define="header">' +
+                    '<span>' + box.pKey.getItem('MAINCalendarTime', 'Time') + '</span>' +
+                '</div>' +
+                '<clock>' +
+                    '<div class="gr-time-cell" data-define="hourswrap">' +
+                        '<div class="set-value"><a href="#hoursIncrement"></a></div>' +
+                        '<hours class="set-value" data-define="hours">{{HOURS}}</hours>' +
+                        '<div class="set-value"><a href="#hoursDecrement"></a></div>' +
+                    '</div>' +
+                    '<div class="gr-time-cell">' +
+                        '<separator>:</separator>' +
+                    '</div>' +
+                    '<div class="gr-time-cell" data-define="minuteswrap">' +
+                        '<div class="set-value"><a href="#minutesIncrement"></a></div>' +
+                        '<minutes class="set-value" data-define="minutes">{{MINUTES}}</minutes>' +
+                        '<div class="set-value"><a href="#minutesDecrement"></a></div>' +
+                    '</div>' +
+                    '<div class="gr-time-cell">' +
+                        '<separator>:</separator>' +
+                    '</div>' +
+                    '<div class="gr-time-cell" data-define="secondswrap">' +
+                        '<div class="set-value"><a href="#"></a></div>' +
+                        '<seconds class="set-value" data-define="seconds">{{SECONDS}}</seconds>' +
+                        '<div class="set-value"><a href="#"></a></div>' +
+                    '</div>' +
+                    '<div class="gr-time-cell" data-define="timenoonwrap">' +
+                        '<div class="set-value"><a href="#changeTimenoon"></a></div>' +
+                        '<timenoon class="set-value" data-define="timenoon">AM</timenoon>' +
+                        '<div class="set-value"><a href="#changeTimenoon"></a></div>' +
+                    '</div>' +
+                '</clock>' +
+            '</div>';
+
+    function Clock() {
+        throw new TypeError('Illegal constructor');
+    }
+
+    /**
+     * ==================================
+     *           Static methods
+     * ==================================
+     */
+    Clock.assign({
+        create: function (def) {
+            var clock = Object.create(Clock.prototype, {
+                hours : {
+                    get : function () {
+                        return this.settings.time.getHours();
+                    }
+                },
+                minutes : {
+                    get : function () {
+                        return this.settings.time.getMinutes();
+                    }
+                },
+                formatedHours: {
+                    get: function () {
+                        var str = (12 === this.settings.hoursFormat) ? 'h' : 'H';
+                        return this.settings.time.format(str);
+                    }
+                },
+                formatedMinutes: {
+                    get: function () {
+                        return this.settings.time.format('i');
+                    }
+                },
+                timenoon: {
+                    get: function () {
+                        return this.settings.time.format('A');
+                    }
+                },
+                timeFormat : {
+                    get : function () {
+                        var hourFormat = (/24/.test(this.settings.hoursFormat) ? 'H' : 'h') + ':i';
+
+                        if (/12/.test(this.settings.hoursFormat)) {
+                            hourFormat += ' A';
+                        }
+
+                        return hourFormat;
+                    }
+                }
+            });
+
+            clock.settings = Object.assign({
+                //Defaults
+                showSeconds: false,
+                hoursFormat: 24,
+                showTimenoon: true,
+                withHeader: true,
+                value: '',
+                time: new Date(),
+                stepHours: 1,
+                stepMinutes: 1
+            }, def);
+
+            return clock;
+        }
+    })
+    /**
+     * ==================================
+     *              Inherits
+     * ==================================
+     */
+    .inherits(APP.Observer)
+    /**
+     * ==================================
+     *               Public
+     * ==================================
+     */
+    .implement({
+        hoursIncrement: function () {
+            this.settings.time.setHours(this.hours + this.settings.stepHours);
+            this.tpl.hours.innerHTML = this.formatedHours;
+            this.tpl.timenoon.innerHTML = this.timenoon;
+        },
+        hoursDecrement: function () {
+            this.settings.time.setHours(this.hours - this.settings.stepHours);
+            this.tpl.hours.innerHTML = this.formatedHours;
+            this.tpl.timenoon.innerHTML = this.timenoon;
+        },
+        minutesIncrement: function () {
+            var hours = this.hours;
+
+            this.settings.time.setMinutes(this.minutes + this.settings.stepMinutes);
+            this.settings.time.setHours(hours);//restore hour which was before we've changed minutes
+
+            this.tpl.minutes.innerHTML = this.formatedMinutes;
+        },
+        minutesDecrement: function () {
+            var hours = this.hours;
+
+            this.settings.time.setMinutes(this.minutes - this.settings.stepMinutes);
+            this.settings.time.setHours(hours);//restore hour which was before we've changed minutes
+
+            this.tpl.minutes.innerHTML = this.formatedMinutes;
+        },
+        changeTimenoon: function () {
+            var delta = /am/i.test(this.timenoon) ? 12 : -12;
+            this.settings.time.setHours(this.hours + delta);
+
+            this.tpl.timenoon.innerHTML = this.timenoon;
+        },
+
+        setTime : function(date) {
+            var timenoon = (date.toLowerCase()).endsWith('pm'),
+                hour;
+
+            date = ((/\d+:\d+/ig).exec(date))[0].split(':');
+
+            hour = Number.parseInt(date[0], 10);
+
+            if (timenoon && hour < 12) {
+                hour += 12;
+            }
+
+            this.settings.time.setSeconds(0);
+            this.settings.time.setMinutes(parseInt(date[1], 10));
+            this.settings.time.setHours(hour);
+
+            this.tpl.hours.innerHTML = this.formatedHours;
+            this.tpl.minutes.innerHTML = this.formatedMinutes;
+            this.tpl.timenoon.innerHTML = this.timenoon;
+        },
+
+        build: function () {
+            var tpl = TPL(template),
+                elements = tpl.elements;
+
+            if (!this.settings.withHeader) {
+                elements.header.remove();
+            }
+
+            if (!this.settings.showSeconds) {
+                elements.secondswrap.previousElementSibling.remove();
+                elements.secondswrap.remove();
+            }
+
+            if (/24/.test(this.settings.hoursFormat) || /false/.test(this.settings.showTimenoon)) {
+                elements.timenoonwrap.remove();
+            }
+
+            this.tpl = Object.assign({}, elements);
+
+            this.tpl.hours.innerHTML = this.formatedHours;
+            this.tpl.minutes.innerHTML = this.formatedMinutes;
+            this.tpl.timenoon.innerHTML = this.timenoon;
+
+            tpl.wrappers[0].addEventListener('click', DOMEventAction({
+                hoursIncrement: this.hoursIncrement.bind(this),
+                hoursDecrement: this.hoursDecrement.bind(this),
+                minutesIncrement: this.minutesIncrement.bind(this),
+                minutesDecrement: this.minutesDecrement.bind(this),
+                changeTimenoon: this.changeTimenoon.bind(this)
+            }), false);
+
+            return tpl.wrappers[0];
+        }
+    });
+
+    return Clock;
+}()));

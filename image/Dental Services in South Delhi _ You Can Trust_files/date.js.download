@@ -1,0 +1,67 @@
+APP().define('extension/date', (function() {
+    'use strict';
+    //it should be loaded in bootstrap
+    Date.implement({
+        format: function (pattern) {
+            pattern = pattern || "Y-m-d";
+
+            function h(c) {
+                return (c < 0 || c > 9 ? "" : "0") + c;
+            }
+            var q = "",
+                e = 0,
+                i = "",
+                b = "",
+                j = this.getFullYear().toString(),
+                g = this.getMonth() + 1,
+                f = this.getDate(),
+                p = this.getDay(),
+                n = this.getHours(),
+                a = this.getMinutes(),
+                o = this.getSeconds(),
+                k = {
+                    Y: j.toString(),
+                    y: j.substring(2),
+                    n: g,
+                    m: h(g),
+                    j: f,
+                    d: h(f),
+                    G: n,
+                    H: h(n)
+                };
+            if (n == 0) {
+                k.g = 12;
+            } else {
+                if (n > 12) {
+                    k.g = n - 12;
+                } else {
+                    k.g = n;
+                }
+            }
+            k.h = h(k.g);
+            if (n > 11) {
+                k.a = "pm";
+                k.A = "PM";
+            } else {
+                k.a = "am";
+                k.A = "AM";
+            }
+            k.i = h(a);
+            k.s = h(o);
+
+            while (e < pattern.length) {
+                i = pattern.charAt(e);
+                b = "";
+                while ((i === pattern.charAt(e)) && (e < pattern.length)) {
+                    b += pattern.charAt(e++);
+                }
+                if (k[b]) {
+                    q = q + k[b];
+                } else {
+                    q += b;
+                }
+            }
+            return q;
+        }
+    });
+}()));

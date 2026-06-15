@@ -1,0 +1,421 @@
+APP().define('DTPCalendar', (function() {
+    'use strict';
+
+    var box = APP(),
+        TPL = box.DTPTemplateBuilder,
+        $D = box.dom,
+        DOMEventAction = box.DOMEventAction,
+        template =
+            '<div class="gr-date-picker" data-define="datepicker">' +
+                '<div class="gr-cal-header" data-define="header">' +
+                    '<a href="#previousmonth"></a>' +
+                    '<div class="months" data-define="monthlist" data-params="action:monthselect" aria-expanded="false" tabindex="-1">' +
+                        '<span data-define="monthlistname">{{MONTH_NAME}}</span>' + '{{MONTH_LIST}}' +
+                    '</div>' +
+                    '<div class="years" data-define="yearlist" data-params="action:yearselect" aria-expanded="false" tabindex="-1">' +
+                        '<span data-define="yearlistvalue">{{YEAR}}</span>' + '{{YEAR_LIST}}' +
+                    '</div>' +
+                    '<a href="#nextmonth"></a>' +
+                '</div>' +
+                '<div class="gr-cal-body" data-define="grid"></div>' +
+                '<div class="gr-cal-footer" data-define="footer"></div>' +
+            '</div>',
+        l10n = {
+            months: [
+                box.pKey.getItem('MAINCalendarMonthsJanuary', 'January'),
+                box.pKey.getItem('MAINCalendarMonthsFebruary', 'February'),
+                box.pKey.getItem('MAINCalendarMonthsMarch', 'March'),
+                box.pKey.getItem('MAINCalendarMonthsApril', 'April'),
+                box.pKey.getItem('MAINCalendarMonthsMay', 'May'),
+                box.pKey.getItem('MAINCalendarMonthsJune', 'June'),
+                box.pKey.getItem('MAINCalendarMonthsJuly', 'July'),
+                box.pKey.getItem('MAINCalendarMonthsAugust', 'August'),
+                box.pKey.getItem('MAINCalendarMonthsSeptember', 'September'),
+                box.pKey.getItem('MAINCalendarMonthsOctober', 'October'),
+                box.pKey.getItem('MAINCalendarMonthsNovember', 'November'),
+                box.pKey.getItem('MAINCalendarMonthsDecember', 'December')
+            ],
+            weekdays: [
+                box.pKey.getItem('MAINCalendarWeekdaysSu', 'Su'),
+                box.pKey.getItem('MAINCalendarWeekdaysMo', 'Mo'),
+                box.pKey.getItem('MAINCalendarWeekdaysTu', 'Tu'),
+                box.pKey.getItem('MAINCalendarWeekdaysWe', 'We'),
+                box.pKey.getItem('MAINCalendarWeekdaysTh', 'Th'),
+                box.pKey.getItem('MAINCalendarWeekdaysFr', 'Fr'),
+                box.pKey.getItem('MAINCalendarWeekdaysSa', 'Sa')
+            ]
+        },
+        WEEKDAYS_COUNT = 7;
+
+    function Calendar() {
+        throw new TypeError('Illegal constructor.');
+    }
+
+    /**
+     * ==================================
+     *           Static methods
+     * ==================================
+     */
+    Calendar.assign({
+        create: function (def) {
+            var today = new Date(),
+                calendar = Object.create(Calendar.prototype, {
+                    date: {
+                        value: today,
+                        writable: true
+                    },
+                    selected: {
+                        value: today,
+                        writable: true
+                    }
+                });
+
+            calendar.settings = Object.assign({
+                //Defaults
+                cssprefix: 'gr-cal-',
+                startDate: new Date(),
+                weekstart: 1,  // first day of week: 0-Su or 1-Mo,
+                minDate : null,
+                dateFormat: 'Y-m-d',
+                dateFormatSeparator : '-'
+            }, def);
+
+            calendar.settings.minDate = calendar.settings.minDate ? new Date(calendar.settings.minDate) : null;
+
+            calendar.weeks = null;
+
+            return calendar;
+        },
+
+        getToday : function() {
+            return Calendar.resetTime(new Date());
+        },
+
+        resetTime: function (date) {
+            date.setMilliseconds(0);
+            date.setSeconds(0);
+            date.setMinutes(0);
+            date.setHours(12);
+
+            return date;
+        },
+
+        getMonthList : function(selected) {
+            var list = '<ul data-define="monthselect">';
+
+            l10n.months.forEach(function (name, index) {
+                list += '<li' + (selected === index ? ' aria-selected="true"' : '') + ' data-params="action:changemonth,month:' + index + '">' + name + '</li>';
+            });
+
+            return list + '</ul>';
+        },
+
+        getYearList : function(selected) {
+            var list = '<ul data-define="yearselect">';
+
+            for(var year = 1900; year <= 2050; year++) {
+                list += '<li' + (selected === year ? ' aria-selected="true"' : '') + ' data-params="action:changeyear,year:' + year + '">' + year + '</li>';
+            }
+
+            return list + '</ul>';
+        },
+
+        getTemplateVariables : function(date) {
+            return {
+                MONTH_NAME: l10n.months[date.getMonth()],
+                YEAR: date.getFullYear(),
+                HOURS: date.getHours(),
+                MINUTES: date.getMinutes() < 10 ? '0' + date.getMinutes() : date.getMinutes(),
+                SECONDS: date.getSeconds(),
+                YEAR_LIST: this.getYearList(date.getFullYear()),
+                MONTH_LIST: this.getMonthList(date.getMonth())
+            };
+        },
+
+        buildMonth: function () {
+            var month = '<month>',
+                weeks = document.createElement('weeks'),
+                tpl,
+                i;
+
+            month += '<dayshort>';
+
+            for (i = 0; i < WEEKDAYS_COUNT; i += 1) {
+                month += '<dayname>' + l10n.weekdays[(this.settings.weekstart + i) % WEEKDAYS_COUNT] + '</dayname>';
+            }
+
+            month += '</dayshort>';
+            month += '</month>';
+
+            tpl = TPL(month);
+
+            tpl.wrappers[0].insertAdjacentElement('beforeEnd', weeks);
+
+            this.tpl.dategrid.appendChild(tpl.wrappers[0]);
+
+            this.weeks = weeks;
+        },
+
+        /**
+         *
+         * @param [date]
+         */
+        buildWeeks: function (preselectedDate) {
+            var firstDay,
+                weeks = this.weeks,
+                today = Calendar.getToday(),
+                week,
+                dateNumber,
+                day,
+                date;
+
+            date = preselectedDate || this.date;
+
+            firstDay = new Date(date);
+            firstDay.setDate(1);
+            firstDay.setDate(1 - (WEEKDAYS_COUNT + firstDay.getDay() - 1) % WEEKDAYS_COUNT);
+
+            var n_date,
+                n_month,
+                current = Calendar.resetTime(new Date(firstDay)),
+                s_pfx = this.settings.cssprefix;
+
+            $D.emptyElement(weeks);
+
+            while (current.getMonth() === date.getMonth() || current.getMonth() === firstDay.getMonth()) {
+                week = document.createElement('week');
+                for (var n_wday = 0; n_wday < WEEKDAYS_COUNT; n_wday += 1) {
+                    dateNumber = current.getDate();
+                    day = document.createElement('day');
+
+                    n_date = current.getDate();
+                    n_month = current.getMonth();
+
+                    if (current.getMonth() !== date.getMonth()) {
+                        $D.addClass(day, s_pfx + 'disabled');
+                        week.appendChild(day);
+                        current.setDate(++n_date);
+                        continue;
+                        //a_class.push(s_pfx + 'other-month');
+                    }
+
+                    if (current.getDay() === 0 || current.getDay() === 6) {
+                        $D.addClass(day, s_pfx + 'weekend');
+                    }
+                    if (current.valueOf() === today.valueOf()) {
+                        $D.addClass(day, s_pfx + 'today');
+                    }
+                    if (current.valueOf() === this.selected.valueOf()) {
+                        $D.addClass(day, s_pfx + 'selected');
+                    }
+
+                    if (this.isBeforeMinDate(current)) {
+                        $D.addClass(day, 'inactive');
+                        day.setAttribute('aria-disabled', true);
+                    }
+
+                    week.appendChild(day);
+
+                    day.setAttribute('data-params', 'year:' + current.getFullYear() + ',month:' + (current.getMonth() + 1) + ',day:' + dateNumber);
+                    day.innerHTML = dateNumber;
+
+                    current.setDate(++n_date);
+                }
+                weeks.appendChild(week);
+            }
+
+            Calendar.setMonthOnTheList.call(this, this.date.getMonth());
+            Calendar.setYearOnTheList.call(this, this.date.getFullYear());
+        },
+
+        onBlur : function() {
+            this.setAttribute('aria-expanded', false);
+            this.tabIndex = 0;
+
+            this.removeEventListener('blur', Calendar.onBlur, false);
+        },
+
+        reRenderYearsList : function(year) {
+            var yearsList = Calendar.getYearList(year);
+            var temp = document.createElement('div');
+                temp.innerHTML = yearsList;
+            var newYearsList = temp.children[0];
+
+            this.tpl.yearselectlist.parentNode.replaceChild(newYearsList, this.tpl.yearselectlist);
+            this.tpl.yearselectlist = newYearsList;
+        },
+
+        selectList: function (list, selectedIndex, fromValue) {
+            if (!list) {
+                return;
+            }
+            (Array.prototype.slice.call(list.children) || []).forEach(function (element, index) {
+                if (fromValue) {
+                    //double equality because values from innerHTML are strings and can not be compared with numbers
+                    if (element.innerHTML == selectedIndex) {
+                        element.setAttribute('aria-selected', true);
+                        return;
+                    }
+                } else {
+                    if (index === selectedIndex) {
+                        element.setAttribute('aria-selected', true);
+                        return;
+                    }
+                }
+
+                element.removeAttribute('aria-selected');
+            });
+        },
+
+        setMonth : function(month) {
+            this.date.setMonth(month);
+            Calendar.buildWeeks.call(this);
+        },
+
+        setYear: function (year) {
+            this.date.setFullYear(year);
+            Calendar.buildWeeks.call(this);
+        },
+
+        setMonthOnTheList : function(month) {
+            this.tpl.monthlistname.innerHTML = l10n.months[month];
+            Calendar.selectList(this.tpl.monthselectlist, month);
+        },
+
+        setYearOnTheList : function(year) {
+            this.tpl.yearlistvalue.innerHTML = year;
+            Calendar.selectList(this.tpl.yearselectlist, year, true);
+        },
+
+        initializeEventListeners : function() {
+            var calendar = this;
+
+            calendar.tpl.wrapper.addEventListener('click', DOMEventAction({
+                previousmonth: function () {
+                    Calendar.setMonth.call(calendar, calendar.date.getMonth() - 1);
+                },
+                nextmonth: function () {
+                    Calendar.setMonth.call(calendar, calendar.date.getMonth() + 1);
+                },
+                monthselect: function (ev) {
+                    var status = /true/i.test(ev.target.getAttribute('aria-expanded')),
+                        isList = ev.target.querySelector('ul');
+
+                    if (!isList) {
+                        return false;
+                    }
+
+                    ev.target.tabIndex = !status ? 1 : -1;
+                    ev.target.setAttribute('aria-expanded', !status);
+
+                    ev.target[(!status ? 'add' : 'remove') + 'EventListener']('blur', Calendar.onBlur, false);
+                },
+                changemonth: function (e) {
+                    Calendar.setMonth.call(calendar, Number.parseInt(e.month, 10));
+                    Calendar.onBlur.call(calendar.tpl.monthlist);
+                },
+                changeyear: function (e) {
+                    Calendar.setYear.call(calendar, Number.parseInt(e.year, 10));
+                    Calendar.onBlur.call(calendar.tpl.yearlist);
+                },
+                yearselect: function (ev) {
+                    var status = /true/i.test(ev.target.getAttribute('aria-expanded')),
+                        isList = ev.target.querySelector('ul');
+
+                    if (!isList) {
+                        return false;
+                    }
+
+                    ev.target.tabIndex = !status ? 1 : -1;
+                    ev.target.setAttribute('aria-expanded', !status);
+
+                    ev.target[(!status ? 'add' : 'remove') + 'EventListener']('blur', Calendar.onBlur, false);
+
+                    Calendar.reRenderYearsList.call(calendar, calendar.date.getFullYear());
+                },
+                def: function (ev) {
+                    switch (ev.target.nodeName.toLowerCase()) {
+                        case 'day':
+                            var isDisabled = /true/i.test(ev.target.getAttribute('aria-disabled')),
+                                selected = calendar.weeks.querySelector('.gr-cal-selected'),
+                                selectedDate = new Date(ev.year, ev.month - 1, ev.day);
+
+                            if (!isDisabled) {
+                                if (selected) {
+                                    $D.removeClass(selected, 'gr-cal-selected');
+                                }
+
+                                $D.addClass(ev.target, 'gr-cal-selected');
+
+                                calendar.selected = Calendar.resetTime(selectedDate);
+                            }
+                            break;
+                    }
+                }
+            }));
+        }
+    })
+    /**
+     * ==================================
+     *              Inherits
+     * ==================================
+     */
+    .inherits(APP.Observer)
+    /**
+     * ==================================
+     *               Public
+     * ==================================
+     */
+    .implement({
+        build : function () {
+            var tpl = TPL({
+                html: template,
+                tplVars: Calendar.getTemplateVariables(this.date)
+            });
+
+            this.tpl = {
+                wrapper: tpl.wrappers[0],
+                dategrid: tpl.elements.grid,
+                monthlist: tpl.elements.monthlist,
+                monthlistname: tpl.elements.monthlistname,
+                yearlist: tpl.elements.yearlist,
+                yearlistvalue: tpl.elements.yearlistvalue,
+                monthselectlist: tpl.elements.monthlist.querySelector('ul'),
+                yearselectlist: tpl.elements.yearlist.querySelector('ul')
+            };
+
+            Calendar.buildMonth.call(this);
+            Calendar.buildWeeks.call(this);
+            Calendar.initializeEventListeners.call(this);
+
+            return this.tpl.wrapper;
+        },
+
+        setDate : function (str_date) {
+
+            var date = str_date.split(this.settings.dateFormatSeparator);
+            var isDateInValidDateFormat = date.length === 3;
+            if(isDateInValidDateFormat) {
+                var selected = new Date(date[0].toInt(), date[1].toInt() - 1, date[2].toInt());
+
+                this.selected = Calendar.resetTime(selected);
+                this.date.setFullYear(this.selected.getFullYear());
+
+                Calendar.buildWeeks.call(this, this.selected);
+                Calendar.setMonthOnTheList.call(this, this.selected.getMonth());
+                Calendar.setYearOnTheList.call(this, this.selected.getFullYear());
+            }
+        },
+        /**
+         * Determines whether specified date is before minimal allowed
+         *
+         * @param {Date} date
+         * @return {Boolean}
+         */
+        isBeforeMinDate : function (date) {
+            return this.settings.minDate !== null ? date.getTime() < this.settings.minDate.getTime() : false;
+        }
+    });
+
+    return Calendar;
+}()));

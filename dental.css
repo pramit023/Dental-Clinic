@@ -1,0 +1,435 @@
+@import url("https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&family=Roboto+Slab:wght@100..900&family=Roboto:ital,wght@0,100..900;1,100..900&display=swap");
+
+* {
+  margin: 0;
+  padding: 0;
+}
+body {
+  font-family: "Roboto", sans-serif !important;
+  overflow-x: hidden;
+}
+
+a {
+  text-decoration: none !important;
+  color: inherit !important;
+}
+
+.Top {
+  height: 50%px;
+  width: 100vh;
+  background-color: #4e8be8;
+}
+
+.menu {
+  gap: 50px;
+}
+.hero {
+  background-color: rgb(26, 26, 108);
+  color: white;
+  min-height: 80vh;
+}
+.available {
+  gap: 6rem;
+}
+.image {
+  height: 40rem;
+  width: auto;
+}
+.machine-img {
+  width: 100%;
+  height: 70vh;
+  border-radius: 20px;
+  overflow: hidden;
+  object-fit: cover;
+}
+.machine-image {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  margin-top: 40px;
+}
+.btn1 {
+  background-color: rgb(0, 103, 9);
+  color: white;
+  border-radius: 50px;
+  font-weight: 600;
+  border: none;
+  padding: 15px;
+}
+.btn2 {
+  padding: 15px;
+  background-color: transparent;
+  border: 2px solid #2b7cff;
+  border-radius: 50px;
+  font-weight: 600;
+  width: auto;
+}
+#navbarNav ul li a {
+  font-weight: 700;
+}
+.card1 {
+  position: relative;
+}
+.card2 {
+  position: absolute;
+  left: 20px;
+  bottom: 50%;
+  z-index: 10;
+  background-color: white;
+  color: black;
+  border-radius: 15px;
+}
+.nav1 {
+  position: sticky;
+  top: 0;
+  z-index: 999;
+  background-color: white;
+}
+.about-img {
+  height: 100%;
+  width: 100%;
+}
+.teeth-img {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  border-radius: 30px;
+}
+
+.teeth-card {
+  height: 200px;
+  width: auto;
+  position: absolute;
+  right: 14rem;
+  bottom: 5%;
+  background-color: white;
+  padding: 3px;
+  border: 4px solid white;
+  border-radius: 15px;
+  overflow: hidden;
+}
+
+.teeth-img2 {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 15px;
+}
+.section-tag {
+  margin-top: 60px;
+  color: #7660f5;
+}
+.section-tag2 {
+  margin-top: 30px;
+}
+.section-tag4 {
+  gap: 8rem;
+  margin-top: 20px;
+  color: #7660f5;
+}
+.section-tag5 {
+  gap: 80px;
+}
+.section-tag6 {
+  margin-bottom: 25px;
+}
+.know-btn {
+  width: 150px;
+  height: 60px;
+  background-color: blueviolet;
+  padding: 0px 10px !important;
+  border-radius: 15px;
+  border: none;
+  font-weight: 600;
+  color: white;
+}
+.doc-img {
+  height: 80px;
+  width: 70px;
+  border-radius: 50%;
+}
+.section1 {
+  background-color: #d2e8e5;
+  min-height: 90vh;
+}
+.left-container1 {
+  color: #058a99;
+}
+.left-container2 {
+  color: #0c0147;
+}
+.icn {
+  color: #036154;
+}
+.left-container3 {
+  color: #0c0147;
+}
+.sec-img1 {
+  height: 400px;
+  width: auto;
+  border-radius: 20px;
+}
+.sec-img2 {
+  position: absolute;
+  top: 50%;
+  right: 9rem;
+  height: 400px;
+  width: auto;
+  border-radius: 20px;
+}
+.doc-imgs {
+  height: 500px;
+  width: 100%;
+}
+.doc-img2 {
+  height: 100%;
+  width: 100%;
+  border-radius: 5%;
+  margin-top: 30px;
+}
+.about-doc {
+  background-color: #7faef5;
+  color: #0c0147;
+  width: 130px;
+  height: 30px;
+  margin: 40px;
+  padding: 6px;
+  border-radius: 20px;
+}
+.icn-cards {
+  background-color: #d5eeea;
+  padding: 10px;
+  border-radius: 10px;
+  box-shadow: 4px 4px 4px;
+  transition: all 0.3s ease;
+}
+.icn-cards:hover {
+  transform: translateY(5px);
+}
+.book-btn {
+  background-color: #7660f5;
+  height: 50px;
+  border: none;
+  border-radius: 10px;
+  padding: 10px;
+  margin-bottom: 10px;
+}
+.section2 {
+  background-color: #0c0147;
+  min-height: 80vh;
+  margin-top: 70px;
+}
+.smile-dental {
+  color: rgba(167, 112, 245, 0.449);
+}
+.call-btn {
+  background-color: #7632f5;
+  border: none;
+  border-radius: 10px;
+  margin-top: 20px;
+  color: white;
+  padding: 20px;
+}
+.middle-sec {
+  background-color: rgba(229, 226, 233, 0.1);
+  border-radius: 80%;
+  width: 100%;
+  height: 100%;
+}
+.doc-img3 {
+  /* margin-top: 50px; */
+  height: 100%;
+  width: 100%;
+  /* margin-left: 50px; */
+  object-fit: cover;
+}
+.icons {
+  color: white;
+  background-color: #7632f5;
+  height: 40px;
+  width: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+}
+.doc-imgs2 {
+  height: 500px;
+  width: 100%;
+}
+.doc-img4 {
+  height: 100%;
+  width: 100%;
+  border-radius: 20px;
+  margin-top: 5rem;
+}
+.right-container2 {
+  color: #7632f5;
+  margin-top: 4rem;
+  gap: 5px;
+}
+.trusted {
+  color: #0c0147;
+}
+.icons2 {
+  background-color: #0c0147;
+  color: white;
+  width: 60px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-size: 25px;
+}
+.section4 {
+  background-color: rgb(249, 238, 225);
+}
+.treatment-card {
+  width: 100%;
+  height: 100%;
+  /* border: 1px solid black; */
+  border: none;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  padding: 10px;
+  background-color: #c7d5ec;
+  transition: 0.3s ease;
+  box-shadow: 4px 4px 10px 0px rgba(0, 0, 0, 0.3);
+}
+
+.dental-img {
+  width: auto;
+  height: 60px;
+  transition: 0.3s;
+}
+
+.treatment-card p {
+  text-align: center;
+}
+.treatment-card:hover {
+  transform: translateY(-8px);
+}
+.dental-img:hover {
+  transform: scale(1.1);
+}
+
+.dental-card2 {
+  border: 1px solid rgba(231, 142, 110, 0.716);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  transition: 0.3s;
+  box-shadow: 4px 4px 10px 0px rgba(231, 142, 110, 0.716);
+  background-color: white;
+  border-radius: 15px;
+  margin-bottom: 10px;
+}
+.dental-card2:hover {
+  transform: translateY(-4px);
+}
+.dental-img2 {
+  width: auto;
+  height: 150px;
+  align-self: center;
+}
+
+.special {
+  color: rgb(242, 110, 62);
+}
+.buy-btn {
+  background-color: rgb(232, 81, 26);
+  color: white;
+  border: none;
+  height: 50px;
+  width: 100px;
+  text-align: center;
+  border-radius: 10px;
+}
+.section5 {
+  background-color: #fdf7f5;
+}
+.card5 {
+  border: 1px solid rgb(255, 207, 185);
+  padding: 20px;
+  width: 100%;
+  height: 100%;
+  box-shadow: 4px 4px 4px 0px;
+  transition: 0.3s;
+  background-color: white;
+}
+.card5:hover {
+  transform: translateY(4px);
+  background-color: #f6f0f0f9;
+}
+.footer1 {
+  background-color: #040143;
+}
+.social-icon i {
+  color: white;
+  opacity: 0.5;
+}
+
+.social-icon i:hover {
+  opacity: 1;
+}
+.lists {
+  color: #dd950f;
+}
+@media (max-width: 768px) {
+  .about-doctor {
+    /* margin-left: 20px; */
+    margin-bottom: 30px;
+  }
+  .sec-img1 {
+    height: 300px;
+    width: 300px;
+  }
+  .sec-img2 {
+    display: none;
+  }
+
+  .dental-price {
+    flex-direction: column;
+    height: 50%;
+    width: 50%;
+  }
+  .appoint-btn {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    justify-content: center;
+    align-items: center;
+  }
+}
+@media (min-width: 768px) and (max-width: 991px) {
+  .container {
+    flex-wrap: wrap;
+  }
+  .about-doctor {
+    margin-bottom: 50px;
+  }
+  .sec-img2 {
+    right: 4rem;
+    height: 300px;
+    top: 70%;
+  }
+  .social-icon {
+    gap: 20px;
+  }
+}
+@media (max-width: 576px) {
+  .available {
+    gap: 25px;
+  }
+  .clove {
+    height: 50%;
+  }
+  .teeth-card {
+    display: none;
+  }
+}
